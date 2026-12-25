@@ -40,16 +40,30 @@
 
 ### 准备资源文件（在电脑上做一次）
 
-仓库不包含上游预编译文件，需要从上游开源发布包提取：
+仓库不包含上游预编译文件，两种方式任选其一：
 
-1. 下载上游 VeraDroid Mini 的老机型离线包 `veradroid-mini-legacy-0.1.0.tar.gz`，
-   以及完整版给老机型用的离线整包 `VeraDroid-Offline-Legacy.zip`（两者都可以在
-   [VeraDroid 官网](https://veradroid.wenjin.jp/) 下载）。
+**方式一（推荐）：下载 Release 资产包**
+
+1. 从 [Releases](https://github.com/iamzhangjinpeng/zdroid_kpw3/releases) 下载 `zdroid-kpw3-assets-offline.tar.gz`。
+2. 在本仓库根目录解压，得到 `assets/` 目录，然后校验：
+
+   ```sh
+   tar -xzf /路径/zdroid-kpw3-assets-offline.tar.gz
+   sh tools/prepare-assets.sh --verify     # 应显示 ok=20 missing=0 diff=0
+   ```
+
+**方式二：从上游离线包提取（开发者）**
+
+1. 下载上游 VeraDroid Mini 的老机型离线包 `veradroid-mini-legacy-0.1.0.tar.gz`
+   （[VeraDroid 官网](https://veradroid.wenjin.jp/) 或 GitHub Releases），用 `--mini` 提取 bin 与内核模块。
+   完整 rootfs 与 KPW4 版共用同一份文件：从
+   [zdroid-kpw4 的 Release](https://github.com/iamzhangjinpeng/zdroid-kpw4/releases) 下载资产包，
+   解压后把其中的 `assets/rootfs/kpw4-rootfs.tar.gz` 复制为本仓库的 `assets/rootfs/kpw3-rootfs.tar.gz`
+   （上游 `VeraDroid-Offline-Legacy.zip` 的官网直链目前已失效；若你有该 zip，也可用 `--legacy` 提取）。
 2. 在本仓库目录执行：
 
    ```sh
-   sh tools/prepare-assets.sh --mini /路径/veradroid-mini-legacy-0.1.0.tar.gz \
-                              --legacy /路径/VeraDroid-Offline-Legacy.zip
+   sh tools/prepare-assets.sh --mini /路径/veradroid-mini-legacy-0.1.0.tar.gz
    sh tools/prepare-assets.sh --verify     # 应显示 ok=20 missing=0 diff=0
    ```
 
