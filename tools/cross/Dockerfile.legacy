@@ -1,4 +1,4 @@
-# KPW4 (kernel 4.1.15, i.MX6SLL) uses this image too. veradroid-epd is built with -mfpu=neon.
+# KPW3 (kernel 3.0.35, i.MX6SL) uses this image; KPW4 (4.1.15, i.MX6SLL) built with it too. veradroid-epd is built with -mfpu=neon.
 # Cross compiler for the host programs on old Kindles (3.0.35 kernel: PW2 / PW3 / Oasis 1/2 / Voyage / basic 2014-2016).
 # Ubuntu 16.04's glibc (vdcross) needs kernel >= 3.2: its static binaries crash at startup on 3.0.35
 # (seen on the PW3 emulator). Ubuntu 14.04's glibc 2.19 is built for kernel >= 2.6.32, but its gcc 4.8 is too

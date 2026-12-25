@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 核心公共库（专为 KPW4 i.MX6SLL / 4.1.15 / 512MB 编写）
+# ZDroid KPW3 — 核心公共库（专为 KPW3 i.MX6SL / 3.0.35 / 512MB 编写）
 # 全部路径与官方 VeraDroid / VeraDroid Mini 100% 隔离。
 
 PATH=/usr/bin:/bin:/usr/sbin:/sbin:$PATH
@@ -24,12 +24,12 @@ if [ -z "${_ZD_LOOP_ENV_CAPTURED:-}" ]; then
     _ZD_LOOP_ENV_CAPTURED=1
 fi
 
-# KPW4 固定硬件常量（10 代 moonshine / rex）
+# KPW3 固定硬件常量（7 代 muscat；与 KPW4 同为 1072x1448 300 ppi）
 KPW3_W=1072
 KPW3_H=1448
 KPW3_DPI=300
 
-# KPW4 4.1.15 内核为 2G/2G 虚拟地址分割：
+# KPW3 3.0.35 内核为 2G/2G 虚拟地址分割（vermagic 里的 p2v8）：
 # 带 ro.vd.artbase 的镜像使用 8MB 栈（自顶向下 mmap）；老镜像用 unlimited 栈避免 libart 与 boot image 重叠。
 zd_art_stack() {
     _bp=${1:-$R/system/build.prop}
@@ -184,7 +184,7 @@ alive() {
     [ -n "$_ap" ] && kill -0 "$_ap" 2>/dev/null
 }
 
-# 读写容器内命令：KPW4 4.1.15 使用 unshare -m (hostns/chroot 模式)
+# 读写容器内命令：KPW3 3.0.35 同样使用 unshare -m (hostns/chroot 模式)
 # 只用 _zd_pid。ash 没有 local，不能写看门狗的 _wd_pid，也不能用短名 _p。
 zd_in() {
     _zd_pid=$(cat "$W/pid" 2>/dev/null)
@@ -242,7 +242,10 @@ wifi_restore_iface() {
     echo "{ wan = (${_wn:-0}), wifi = (0) }" | zd_timeout 5 lipc-hash-prop com.lab126.cmd disableInterfaces >/dev/null 2>&1 || true
 }
 
-# --- 系统盘 loop / vdloop 挂载与安全卸载（ext4 on vfat）---
+# 系统盘文件系统：3.0.35 内核用 ext3（对齐上游，固件自带创建工具），4.1 内核用 ext4
+zd_fs_type() { case "$(uname -r)" in 3.0.*) echo ext3 ;; *) echo ext4 ;; esac; }
+
+# --- 系统盘 loop / vdloop 挂载与安全卸载（ext3/ext4 on vfat）---
 _zd_conf_get() { # key default
     _cg_v=
     if [ -f "$ZD/config/zdroid.conf" ]; then
@@ -289,7 +292,7 @@ vdloop_ko() {
             done < "$_vk_s"
         fi
     done
-    # 2. 兼容单文件手动放置 $ZD/kmod/extra/<uname -r>/vdloop.ko（4.1.15 modversions 由内核校验符号 CRC）
+    # 2. 兼容单文件手动放置 $ZD/kmod/extra/<uname -r>/vdloop.ko（3.0.35 由内核按 vermagic 校验）
     [ -f "$ZD/kmod/extra/$_vk_r/vdloop.ko" ] && { echo "$ZD/kmod/extra/$_vk_r/vdloop.ko"; return 0; }
     return 1
 }
@@ -369,9 +372,10 @@ vdloop_mount() { # img dir opts_turbo opts_safe
     _vm_d=$(vdloop_attach "$1") || return 1
     _vm_s="/sys/block/${_vm_d##*/}"
 
+    _vm_fs=$(zd_fs_type)
     for _vm_o in "$3" "$4" ""; do
-        if { [ -n "$_vm_o" ] && mount -t ext4 -o "$_vm_o" "$_vm_d" "$2" 2>/dev/null; } \
-           || { [ -z "$_vm_o" ] && mount -t ext4 "$_vm_d" "$2" 2>/dev/null; }; then
+        if { [ -n "$_vm_o" ] && mount -t "$_vm_fs" -o "$_vm_o" "$_vm_d" "$2" 2>/dev/null; } \
+           || { [ -z "$_vm_o" ] && mount -t "$_vm_fs" "$_vm_d" "$2" 2>/dev/null; }; then
             _vm_mode=$(cat "$_vm_s/loop/vd_mode" 2>/dev/null || echo "?")
             _vm_ext=$(cut -d' ' -f1 "$_vm_s/loop/vd_extents" 2>/dev/null || echo "?")
             _vd_log "mounted $2 via ${_vm_d##*/} (mode ${_vm_mode}, ${_vm_ext} extents, opts=${_vm_o:-default})"
@@ -423,7 +427,7 @@ storage_mount() {
     grep -q " $SYS " /proc/mounts 2>/dev/null && return 0
     mkdir -p "$SYS" "$ZD/logs" 2>/dev/null || true
 
-    # 绝不双挂同一个 ext4 镜像：先尝试解绑残留 loop / loopd
+    # 绝不双挂同一个系统盘镜像：先尝试解绑残留 loop / loopd
     _i=0
     while [ -n "$(img_loops)" ]; do
         for _l in $(img_loops); do losetup -d "$(loop_dev "$_l")" 2>/dev/null || true; done
@@ -443,9 +447,10 @@ storage_mount() {
 
     _opts_turbo="rw,noatime,nodiratime,barrier=0,commit=60"
     _opts_safe="rw,noatime,nodiratime"
+    _fs=$(zd_fs_type)
     if vdloop_mount "$SYSTEM_IMG" "$SYS" "$_opts_turbo" "$_opts_safe" \
-       || mount -t ext4 -o "loop,$_opts_turbo" "$SYSTEM_IMG" "$SYS" 2>/dev/null \
-       || mount -t ext4 -o "loop,$_opts_safe" "$SYSTEM_IMG" "$SYS" 2>/dev/null \
+       || mount -t "$_fs" -o "loop,$_opts_turbo" "$SYSTEM_IMG" "$SYS" 2>/dev/null \
+       || mount -t "$_fs" -o "loop,$_opts_safe" "$SYSTEM_IMG" "$SYS" 2>/dev/null \
        || mount -o loop "$SYSTEM_IMG" "$SYS" 2>/dev/null; then
         for _l in $(img_loops); do
             [ -w "/sys/block/$_l/queue/read_ahead_kb" ] && echo 64 > "/sys/block/$_l/queue/read_ahead_kb" 2>/dev/null || true

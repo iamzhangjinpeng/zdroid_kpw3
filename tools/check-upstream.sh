@@ -91,7 +91,7 @@ check_one() { # remote local_branch label filter_regex
     echo
 }
 
-MINI_FILTER='^(host/boot/|host/models/pw4|installer/bootstrap-mini|android/MiniStub|builder/)'
+MINI_FILTER='^(host/boot/|host/models/pw3|installer/bootstrap-mini|android/MiniStub|builder/)'
 FULL_FILTER='^(host/legacy/|display/|input/|kpm/|tools/|patches/|android/packages/)'
 
 check_one upstream-mini upstream-mini "VeraDroid Mini (512MB Single-App)" "$MINI_FILTER"

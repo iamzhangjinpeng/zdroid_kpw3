@@ -341,7 +341,7 @@ if ! wait "$_kmod_pid"; then
     framework_start || true
     kpw3_cpu_restore
     kpw3_mem_restore
-    zd_notice "当前 KPW4 固件内核 ($(uname -r)) 缺少匹配的 binder 模块" "No matching 4.1.15 binder.ko for this firmware" 10
+    zd_notice "当前 KPW3 固件内核 ($(uname -r)) 缺少匹配的 binder 模块" "No matching 3.0.35 binder.ko for this firmware" 10
     exit 1
 fi
 

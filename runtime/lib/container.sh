@@ -11,7 +11,7 @@ display_prepare() {
         90|270) echo "$KPW3_H $KPW3_W Kindle Paperwhite 3" > "$X/info" ;;
         *)      echo "$KPW3_W $KPW3_H Kindle Paperwhite 3" > "$X/info" ;;
     esac
-    echo "pw4" > "$X/model"
+    echo "pw3" > "$X/model"
 
     # 更新容器内 libvdshim.so 与 hwcomposer.kindle.so
     if [ -f "$ZD/bin/libvdshim.so" ] && [ -f "$R/system/lib/libvdshim.so" ] && ! cmp -s "$ZD/bin/libvdshim.so" "$R/system/lib/libvdshim.so"; then

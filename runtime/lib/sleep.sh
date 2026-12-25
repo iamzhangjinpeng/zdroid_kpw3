@@ -2,7 +2,7 @@
 # ZDroid KPW3 — 信号冻结/分步解冻 + KPW3 掀盖防假死休眠监控
 # 休眠状态判定 / 唤醒兜底对齐上游 VeraDroid Mini 0.4.x（KPW3 #64/#83/#55 修复）
 
-# --- 1. 容器信号冻结 / 解冻（KPW4 4.1.15 无 cgroup freezer；FREEZE_POWERSAVE=0 不强锁 396MHz）---
+# --- 1. 容器信号冻结 / 解冻（KPW3 3.0.35 无 cgroup freezer；FREEZE_POWERSAVE=0 不强锁低频）---
 android_freeze() {
     mkdir -p "$FZ"
     input_reset freeze

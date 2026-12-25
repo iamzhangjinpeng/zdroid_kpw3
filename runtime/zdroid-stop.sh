@@ -194,7 +194,7 @@ rm -f "$W/pid" "$W/booted" "$W/frozen" "$W/saver_frozen" "$W/saver_nofreeze" "$W
       "$W/hosts" "$W/cmdline" "$W/gestures" "$W/inject" "$W/weread.act" "$W/fb0.rotate.orig" "$W/epd.log" \
       "$W/input.log" "$W/input.err" "$W/vdmemd.log" "$W/vdmemd.restarts" "$W/minipanel.log" "$W/shutw.log" "$W/fw-after.log"
 
-# 把 stdout/stderr 挪出系统盘再卸载 ext4 镜像（避免 $SYS busy；限制 /tmp 日志体积防占满 tmpfs）
+# 把 stdout/stderr 挪出系统盘再卸载系统盘镜像（避免 $SYS busy；限制 /tmp 日志体积防占满 tmpfs）
 cd / 2>/dev/null || true
 if [ -f /tmp/zdroid-kpw3-stop.log ] && [ "$(wc -c < /tmp/zdroid-kpw3-stop.log 2>/dev/null || echo 0)" -gt 65536 ]; then
     tail -c 32768 /tmp/zdroid-kpw3-stop.log > /tmp/zdroid-kpw3-stop.log.t 2>/dev/null \

@@ -492,7 +492,7 @@ framework_start() {
             zd_timeout 5 lipc-set-prop com.lab126.pillow disableEnablePillow enable 2>/dev/null || true
             zd_timeout 5 lipc-set-prop com.lab126.appmgrd start "app://com.lab126.KPPMainApp?view=KPP_HOME" 2>/dev/null || true
             if [ -n "$NOFW" ]; then
-                # KPW4 5.18.1 cold-start guard: KPP 可能比主页绘制先登记 lipc，3 秒后再推一次并整屏刷新，防白屏
+                # 5.18+ firmware cold-start guard: KPP 可能比主页绘制先登记 lipc，3 秒后再推一次并整屏刷新，防白屏
                 ( sleep 3; zd_timeout 5 lipc-set-prop com.lab126.appmgrd start "app://com.lab126.KPPMainApp?view=KPP_HOME" >/dev/null 2>&1 || true; sleep 1; [ -x "$FBINK" ] && "$FBINK" -q -s >/dev/null 2>&1 || true ) </dev/null >/dev/null 2>&1 &
             else
                 # freeze 返回时旧 main 有 activeApp 校验；这里保留一次轻量重试，防止首条 KPP_HOME 被丢掉停在旧画面

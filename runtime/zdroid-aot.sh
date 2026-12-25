@@ -150,7 +150,7 @@ if [ "$MODE" = smart ] || { [ "$MODE" = auto ] && [ "$_before_f" = speed-profile
     FORCE_FLAG="--check-prof true"
 fi
 
-# 检查系统盘余量（至少留 120MB，防止 base.odex 写爆 ext4）
+# 检查系统盘余量（至少留 120MB，防止 base.odex 写爆系统盘）
 _free_mb=$(df -Pm "$SYS" 2>/dev/null | awk 'NR==2 {print $4}')
 if [ "${_free_mb:-0}" -lt 120 ] 2>/dev/null; then
     t "aot: low disk (${_free_mb:-0}MB < 120MB), aborting"

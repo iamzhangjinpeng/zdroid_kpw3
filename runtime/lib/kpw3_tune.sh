@@ -1,60 +1,63 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — KPW4 (i.MX6SLL / 4.1.15 / 512MB) 内核模块、内存、Swap 与 I/O 调优
+# ZDroid KPW3 — Kindle Paperwhite 3 (i.MX6SL / 3.0.35 / 512MB) 内核模块、内存、Swap 与 I/O 调优
 
-# --- 1. 4.1.15 内核模块加载（严格校验 uname -v 全匹配）---
-kmod_unamev_match() { # uname-v-file expected
-    while IFS= read -r _line || [ -n "$_line" ]; do
-        [ "$_line" = "$2" ] && return 0
-    done < "$1"
-    return 1
-}
-
-kmod_find_dir() {
+# --- 1. 3.0.35 内核模块加载（所有 3.0.35 固件共用一套模块，对齐上游 kmod.sh）---
+# 3.0.35 没有 MODVERSIONS，insmod 只按 vermagic 校验，因此不需要（也没有）uname-v 文件。
+# uinput 与 tun 是 3.0.35 内核自带的，下面只补建设备节点；binder 与 zram 来自 assets/kmod/3.0.35-lab126/。
+kmod_find_dir() { # 输出模块套件目录；没有可用套件时返回 1
     _krel=$(uname -r)
-    _kv=$(uname -v)
     _base="$ZD/kmod/$_krel"
     [ -d "$_base" ] || return 1
-    for _d in "$_base"/*/; do
-        [ -f "${_d}uname-v" ] && kmod_unamev_match "${_d}uname-v" "$_kv" && { echo "${_d%/}"; return 0; }
-    done
-    return 1
+    [ -f "$_base/binder.ko" ] || [ -f "$_base/binder-compatbrk.ko" ] || return 1
+    echo "$_base"
 }
 
 kmod_load() {
-    _d=$(kmod_find_dir) || {
+    if ! _d=$(kmod_find_dir); then
         if ! grep -qw vndbinder /proc/misc 2>/dev/null; then
-            t "kmod: NO matching 4.1.15 module set for '$(uname -v)'"
+            t "kmod: NO 3.0.35 module set for kernel '$(uname -r)'"
             return 1
         fi
         return 0
-    }
-    for _m in uinput binder; do
-        [ -f "$_d/$_m.ko" ] || continue
-        grep -q "^$_m " /proc/modules 2>/dev/null && continue
+    fi
+    for _m in binder zram; do
+        _ko="$_d/$_m.ko"
+        [ -f "$_ko" ] || continue
+        # 已在内存里的 binder 若没人用（refcnt 0）：先卸掉，换成这个包自带的那份（对齐上游 #77 的处理）
+        if grep -q "^$_m " /proc/modules 2>/dev/null; then
+            if [ "$_m" = binder ] && [ "$(cat /sys/module/binder/refcnt 2>/dev/null)" = 0 ] && rmmod binder 2>>"$LOG"; then
+                t "kmod: unloaded an idle binder module to load this package's own"
+            else
+                continue
+            fi
+        fi
+        _args=""
         case "$_m" in
             binder) grep -qw vndbinder /proc/misc 2>/dev/null && continue ;;
-            uinput) grep -qw uinput /proc/misc 2>/dev/null && continue ;;
+            zram)
+                [ "${ZRAM_MB:-256}" -gt 0 ] 2>/dev/null || continue
+                [ -e /sys/block/zram0 ] && continue
+                _args="num_devices=1" ;;
         esac
-        if insmod "$_d/$_m.ko" 2>>"$LOG"; then
-            t "kmod: loaded $_m (${_d##*/})"
+        # 内核开着 CONFIG_COMPAT_BRK 时（task_struct 多一个字段）必须用 binder-compatbrk.ko
+        if [ "$_m" = binder ] && [ -f "$_d/binder-compatbrk.ko" ] \
+            && zcat /proc/config.gz 2>/dev/null | grep -q '^CONFIG_COMPAT_BRK=y'; then
+            _ko="$_d/binder-compatbrk.ko"
+        fi
+        if insmod "$_ko" $_args 2>>"$LOG"; then
+            t "kmod: loaded $_m (${_ko##*/}${_args:+ $_args})"
         else
-            t "kmod: insmod $_m.ko failed"
+            t "kmod: insmod ${_ko##*/} failed"
             [ "$_m" = binder ] && return 1
         fi
     done
 
-    # 可选 zram.ko（5.14–5.15 固件内核未内置 zram 时加载）
-    _xz="$ZD/kmod/extra/$(uname -r)/${_d##*/}/zram.ko"
-    if [ "${ZRAM_MB:-256}" -gt 0 ] 2>/dev/null && [ -f "$_xz" ] && [ ! -e /sys/block/zram0 ]; then
-        insmod "$_xz" num_devices=1 2>>"$LOG" && t "kmod: loaded extra zram.ko" || true
-    fi
-
-    # 补建字符设备节点（misc 主设备号 10）
-    for _spec in vndbinder:vndbinder uinput:uinput; do
+    # 没有 devtmpfs 自动建节点时，按 /proc/misc 里的次设备号补建（misc 主设备号 10）
+    for _spec in vndbinder:vndbinder tun:net/tun uinput:uinput; do
         _name=${_spec%%:*}; _node="/dev/${_spec#*:}"
         [ -e "$_node" ] && continue
         _minor=$(awk -v m="$_name" '$2 == m {print $1}' /proc/misc 2>/dev/null)
-        [ -n "$_minor" ] && mknod "$_node" c 10 "$_minor" && t "kmod: mknod $_node"
+        [ -n "$_minor" ] || continue
+        mkdir -p "${_node%/*}" && mknod "$_node" c 10 "$_minor" && t "kmod: mknod $_node"
     done
     return 0
 }
@@ -76,7 +79,7 @@ _zram_pick_algo() {
 }
 
 kpw3_mem_on() {
-    # 4.1.15 512MB 必须开 overcommit_memory=1，否则 zygote fork / ART mmap 被拒
+    # 512MB 机型必须开 overcommit_memory=1，否则 zygote fork / ART mmap 被拒
     _vm_save_set overcommit_memory 1
     _vm_save_set page-cluster 0
     _vm_save_set swappiness "${VM_SWAPPINESS:-100}"
@@ -201,7 +204,7 @@ kpw3_mem_restore() {
     fi
 }
 
-# --- 3. 4.1.15 双层 loop 页缓存去重 ---
+# --- 3. 双层 loop 页缓存去重 ---
 # 诊断证据（diag ANR）：翻页 Input dispatching timed out 5.6s，同期 WeRead/system_server 数千次
 # major fault + falcon_blkd/kswapd 飙高。阅读中仍 --drop 会打掉 odex/apk 页缓存，下一翻页从 eMMC
 # 主缺页读回，单核被 I/O 堵住数秒。
@@ -509,7 +512,7 @@ RC
     fi
 }
 
-# --- 6. 用户态 lmkd 阈值下发（4.1.15 无内核 LMK，用 vdlmk 覆盖大屏手机默认表）---
+# --- 6. 用户态 lmkd 阈值下发（3.0.35 与 4.1.15 都没有内核 LMK，用 vdlmk 覆盖大屏手机默认表）---
 kpw3_lmkd_tune() {
     [ -x "$ZD/bin/vdlmk" ] || return 0
     # 只用 _lmk_pid。本函数由看门狗同壳调用，不能写 _wd_pid 或 _p。
