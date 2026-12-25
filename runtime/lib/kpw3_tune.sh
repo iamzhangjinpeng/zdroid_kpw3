@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # ZDroid KPW3 — Kindle Paperwhite 3 (i.MX6SL / 3.0.35 / 512MB) 内核模块、内存、Swap 与 I/O 调优
 
 # --- 1. 3.0.35 内核模块加载（所有 3.0.35 固件共用一套模块，对齐上游 kmod.sh）---

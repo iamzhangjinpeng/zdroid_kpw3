@@ -79,12 +79,13 @@ while [ $# -ge 1 ]; do
     case "$1" in
         --verify) DO_VERIFY=1; shift ;;
         --mini)   [ $# -ge 2 ] || usage; MINI_TAR=$2; shift 2 ;;
+        --legacy) [ $# -ge 2 ] || usage; LEGACY_ARC=$2; shift 2 ;;
         -h|--help) usage ;;
         *) usage ;;
     esac
 done
 
-if [ "$DO_VERIFY" = 1 ] && [ -z "$MINI_TAR" ]; then
+if [ "$DO_VERIFY" = 1 ] && [ -z "$MINI_TAR" ] && [ -z "$LEGACY_ARC" ]; then
     verify_manifest strict
     exit $?
 fi
@@ -113,7 +114,9 @@ if [ -n "$MINI_TAR" ]; then
         (cd "$_mroot" && awk '{print $2}' SHA256SUMS | while IFS= read -r _f; do
             [ -f "$_f" ] || continue
             printf '%s  %s\n' "$(sha256_of "$_f")" "$_f"
-        done > "$TMP/extracted.sums" && shasum -a 256 -c "$TMP/extracted.sums" >/dev/null 2>&1 \
+        done > "$TMP/extracted.sums" \
+            && if command -v shasum >/dev/null 2>&1; then shasum -a 256 -c "$TMP/extracted.sums" >/dev/null 2>&1
+               else sha256sum -c "$TMP/extracted.sums" >/dev/null 2>&1; fi \
             || { echo "[assets] SHA-256 mismatch inside $MINI_TAR"; exit 1; })
     fi
 
@@ -168,5 +171,7 @@ if [ -n "$LEGACY_ARC" ]; then
     fi
     echo "[assets] prepared assets/rootfs/kpw3-rootfs.tar.gz."
 fi
+
+verify_manifest
 
 
