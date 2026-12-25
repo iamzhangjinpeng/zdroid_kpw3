@@ -139,7 +139,7 @@ zdroid_kpw3/
 - **vdloop 模式**：能否用模式 2 取决于数据分区是否 4KB 页对齐。上游仅有一条 PW3 模拟环境的记录显示未对齐（走模式 1）；
   真机情况未知，运行时会自动校验，不满足就降级模式 1，比模式 2 多占一些内存。
 
-排查问题时，在书架点击 `ZDroid Diag` 导出诊断报告，日志位于 Kindle 的 `zdroid-kpw3/logs/`。
+排查问题或参与真机测试，请查看 [真机测试与日志提交指南](docs/testing-guide.md)（在书架点击 `ZDroid Diag` 一键导出报告，日志位于 Kindle 的 `zdroid-kpw3/logs/`）。
 
 ## 许可与致谢
 
