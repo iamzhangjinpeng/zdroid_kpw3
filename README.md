@@ -40,12 +40,15 @@
 
 ### 准备资源文件（在电脑上做一次）
 
-仓库不包含上游预编译文件，两种方式任选其一：
+需要准备两部分，缺一不可：
+
+- **源代码**：包含安装脚本、`tools/` 工具、运行时和配置。在 [Releases](https://github.com/iamzhangjinpeng/zdroid_kpw3/releases) 页面点击 “Source code (zip)” 下载并解压，或 `git clone` 本仓库。
+- **资源文件 `assets/`**：上游预编译的程序、内核模块和系统镜像，不在源代码里，需要单独获取。两种方式任选其一：
 
 **方式一（推荐）：下载 Release 资产包**
 
 1. 从 [Releases](https://github.com/iamzhangjinpeng/zdroid_kpw3/releases) 下载 `zdroid-kpw3-assets-offline.tar.gz`。
-2. 在本仓库根目录解压，得到 `assets/` 目录，然后校验：
+2. 解压到上一步的源代码目录中，得到 `assets/` 文件夹，然后校验：
 
    ```sh
    tar -xzf /路径/zdroid-kpw3-assets-offline.tar.gz
@@ -60,7 +63,7 @@
    [zdroid-kpw4 的 Release](https://github.com/iamzhangjinpeng/zdroid-kpw4/releases) 下载资产包，
    解压后把其中的 `assets/rootfs/kpw4-rootfs.tar.gz` 复制为本仓库的 `assets/rootfs/kpw3-rootfs.tar.gz`
    （上游 `VeraDroid-Offline-Legacy.zip` 的官网直链目前已失效；若你有该 zip，也可用 `--legacy` 提取）。
-2. 在本仓库目录执行：
+2. 在源代码目录中执行：
 
    ```sh
    sh tools/prepare-assets.sh --mini /路径/veradroid-mini-legacy-0.1.0.tar.gz
@@ -71,7 +74,9 @@
 
 ### 安装到 Kindle
 
-1. 在 Kindle 根目录新建 `zdroid-kpw3-src` 文件夹，把本仓库的 `runtime`、`config`、`entries`、
+前提：源代码目录中已有 `assets/` 文件夹，且 `sh tools/prepare-assets.sh --verify` 显示 `ok=20 missing=0 diff=0`。
+
+1. 在 Kindle 根目录新建 `zdroid-kpw3-src` 文件夹，把源代码目录中的 `runtime`、`config`、`entries`、
    `installer`、`tools`、`assets`、`prebuilt`、`LICENSE` 复制进去。
 2. 把 `entries/ZDroid-Install.sh` 复制到 Kindle 的 `documents` 文件夹。
 3. 弹出 USB，在书架点击 `ZDroid Install`。安装过程会显示中文进度，完成后自动回到书架，
