@@ -9,7 +9,8 @@
 #   sh tools/prepare-assets.sh \
 #       --mini   /path/to/veradroid-mini-legacy-0.1.0.tar.gz \
 #       --legacy /path/to/VeraDroid-Offline-Legacy.zip
-#   （--legacy 也可直接传解压出来的 veradroid-legacy-0.9.5.tar.gz）
+#   （bin 与内核模块取 --mini；完整 rootfs 取 --legacy，也可直接传解压出来的 veradroid-legacy-*.tar.gz）
+
 set -eu
 export COPYFILE_DISABLE=1
 
@@ -78,13 +79,12 @@ while [ $# -ge 1 ]; do
     case "$1" in
         --verify) DO_VERIFY=1; shift ;;
         --mini)   [ $# -ge 2 ] || usage; MINI_TAR=$2; shift 2 ;;
-        --legacy) [ $# -ge 2 ] || usage; LEGACY_ARC=$2; shift 2 ;;
         -h|--help) usage ;;
         *) usage ;;
     esac
 done
 
-if [ "$DO_VERIFY" = 1 ] && [ -z "$MINI_TAR" ] && [ -z "$LEGACY_ARC" ]; then
+if [ "$DO_VERIFY" = 1 ] && [ -z "$MINI_TAR" ]; then
     verify_manifest strict
     exit $?
 fi
@@ -96,13 +96,26 @@ trap 'rm -rf "$TMP"; exit 143' TERM HUP
 
 if [ -n "$MINI_TAR" ]; then
     [ -f "$MINI_TAR" ] || { echo "[assets] file not found: $MINI_TAR"; exit 1; }
-    echo "[assets] extracting KPW3 bin/ and kmod/ from $MINI_TAR ..."
-    mkdir -p "$TMP/mini" "$ASSETS/bin" "$ASSETS/kmod/4.1.15-lab126" "$ASSETS/kmod/extra/4.1.15-lab126"
-    tar -xzf "$MINI_TAR" -C "$TMP/mini"
+    echo "[assets] extracting KPW3 bin/ and 3.0.35 kmod/ from $MINI_TAR ..."
+    _kver=3.0.35-lab126
+    mkdir -p "$TMP/mini" "$ASSETS/bin" "$ASSETS/kmod/$_kver" "$ASSETS/kmod/extra/$_kver"
 
-    _mroot=$(find "$TMP/mini" -maxdepth 3 -type d -name bin | head -n 1)
-    [ -n "$_mroot" ] || { echo "[assets] could not locate bin/ inside $MINI_TAR"; exit 1; }
-    _mroot=$(dirname "$_mroot")
+    # 只解出需要的条目，整包 160MB 不必全部落盘
+    _pre=$(tar -tzf "$MINI_TAR" | head -n 1)
+    tar -xzf "$MINI_TAR" -C "$TMP/mini" \
+        "${_pre}bin" "${_pre}kmod/$_kver" "${_pre}boot/kmod/extra/$_kver" \
+        "${_pre}SHA256SUMS" "${_pre}build" "${_pre}version" \
+        || { echo "[assets] could not extract from $MINI_TAR"; exit 1; }
+    _mroot="$TMP/mini/${_pre%/}"
+
+    # 解出的文件逐一对照包内 SHA256SUMS，确认离线包没有损坏
+    if [ -f "$_mroot/SHA256SUMS" ]; then
+        (cd "$_mroot" && awk '{print $2}' SHA256SUMS | while IFS= read -r _f; do
+            [ -f "$_f" ] || continue
+            printf '%s  %s\n' "$(sha256_of "$_f")" "$_f"
+        done > "$TMP/extracted.sums" && shasum -a 256 -c "$TMP/extracted.sums" >/dev/null 2>&1 \
+            || { echo "[assets] SHA-256 mismatch inside $MINI_TAR"; exit 1; })
+    fi
 
     for _b in $BINS; do
         if [ -f "$_mroot/bin/$_b" ]; then
@@ -114,23 +127,23 @@ if [ -n "$MINI_TAR" ]; then
     chmod 755 "$ASSETS/bin/"* 2>/dev/null || true
     chmod 644 "$ASSETS/bin/hwcomposer.kindle.so" "$ASSETS/bin/libvdshim.so" 2>/dev/null || true
 
-    if [ -d "$_mroot/kmod/4.1.15-lab126" ]; then
-        for _d in "$_mroot"/kmod/4.1.15-lab126/pw4-*; do
-            [ -d "$_d" ] || continue
-            rm -rf "$ASSETS/kmod/4.1.15-lab126/$(basename "$_d")"
-            cp -R "$_d" "$ASSETS/kmod/4.1.15-lab126/"
-        done
-    fi
-    if [ -d "$_mroot/kmod/extra/4.1.15-lab126" ]; then
-        for _d in "$_mroot"/kmod/extra/4.1.15-lab126/pw4-*; do
-            [ -d "$_d" ] || continue
-            rm -rf "$ASSETS/kmod/extra/4.1.15-lab126/$(basename "$_d")"
-            cp -R "$_d" "$ASSETS/kmod/extra/4.1.15-lab126/"
-        done
-    fi
-    echo "[assets] extracted bin/ and KPW3 kmod/."
-fi
+    # 3.0.35 内核模块：所有 PW3 固件共用一套（没有按固件版本区分的套件，也没有 uname-v）
+    for _ko in binder.ko binder-compatbrk.ko zram.ko; do
+        [ -f "$_mroot/kmod/$_kver/$_ko" ] || { echo "[assets] missing kmod/$_kver/$_ko"; exit 1; }
+        cp -f "$_mroot/kmod/$_kver/$_ko" "$ASSETS/kmod/$_kver/$_ko"
+    done
 
+    # vdloop.ko：运行时按单文件路径 kmod/extra/3.0.35-lab126/vdloop.ko 查找；缺失时自动退回普通 loop
+    if [ -f "$_mroot/boot/kmod/extra/$_kver/vdloop.ko" ]; then
+        cp -f "$_mroot/boot/kmod/extra/$_kver/vdloop.ko" "$ASSETS/kmod/extra/$_kver/vdloop.ko"
+    else
+        echo "  WARN: vdloop.ko for $_kver not found; the system image will use the standard loop mount"
+    fi
+
+    echo "[assets] upstream build: $(cat "$_mroot/build" 2>/dev/null || echo unknown)"
+    echo "[assets] prepared bin/ and kmod/"
+    echo "[assets] check with: sh tools/prepare-assets.sh --verify"
+fi
 if [ -n "$LEGACY_ARC" ]; then
     [ -f "$LEGACY_ARC" ] || { echo "[assets] file not found: $LEGACY_ARC"; exit 1; }
     echo "[assets] extracting KPW3 rootfs from $LEGACY_ARC ..."
@@ -156,4 +169,4 @@ if [ -n "$LEGACY_ARC" ]; then
     echo "[assets] prepared assets/rootfs/kpw3-rootfs.tar.gz."
 fi
 
-verify_manifest
+

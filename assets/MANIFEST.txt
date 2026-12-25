@@ -1,14 +1,21 @@
 # ZDroid KPW3 Standalone Assets Manifest
-# Generated: 2026-12-07 14:25:43 +0800
+#
+# Checked by:  sh tools/prepare-assets.sh --verify
+# Every file below is kept locally under assets/ and is not committed to Git.
 #
 # Sources:
-#   - assets/bin/*  : veradroid-mini-legacy-0.1.0.tar.gz (build 0.4.32, 2026-12-07)
-#   - assets/bin/hwcomposer.kindle.so : upstream veradroid-mini-boot.tgz build 0.4.122 (2026-12-25; Y8 same-buffer/row skip + white empty-frame guard + NEON fused dirty-diff + fb.lock)
-#   - assets/bin/vdminipanel : upstream veradroid-mini-boot.tgz build 0.4.88 (2026-12-18; WeRead cover #117 + #247 CB_ cross-row wrong-book fix)
-#   - assets/kmod/* : veradroid-mini-legacy-0.1.0.tar.gz (KPW4 4.1.15-lab126 sets only: pw4-5151/5161001/5171003/5181 + extra zram.ko)
-#   - assets/kmod/extra/4.1.15-lab126/pw4-*/vdloop.ko : upstream veradroid-mini-boot.tgz build 0.4.122 (2026-12-25; vdloop mode 2 Direct I/O for pw4-5151/5161001/5171003/5181)
-#   - assets/rootfs/kpw3-rootfs.tar.gz : VeraDroid-Offline-Legacy.zip -> veradroid-legacy-0.9.5.tar.gz (Cortex-A9 512MB ext4, ro.vd.oec=2)
-
+#   - assets/bin/*  : veradroid-mini-legacy-0.1.0.tar.gz (build 0.4.122, kmod id dc0e9a1e0f6f), 2026-12-25.
+#                     Each extracted file was verified against the SHA256SUMS inside that package.
+#                     assets/bin/veradroid-epd is the upstream build; the tuned build ships tracked in
+#                     prebuilt/kpw3/veradroid-epd and the installer puts it over assets/bin/veradroid-epd.
+#   - assets/kmod/3.0.35-lab126/{binder,binder-compatbrk,zram}.ko : same package. One generic set for every
+#                     PW3 firmware: 3.0.35 has no MODVERSIONS, the kernel checks the vermagic only.
+#   - assets/kmod/extra/3.0.35-lab126/vdloop.ko : same package, boot/kmod/extra/3.0.35-lab126 (generic
+#                     3.0.35 set; on PW3 vdloop runs in mode 1 only).
+#   - assets/rootfs/kpw3-rootfs.tar.gz : VeraDroid-Offline-Legacy.zip -> veradroid-legacy-0.9.5.tar.gz
+#                     (Micro-AOSP 7.1.1, Cortex-A9, 512 MB). The same file as the KPW4 port uses: the upstream
+#                     legacy offline package covers both the 3.0.35 and the 4.1.15 kernels.
+#
 84216ec3b389256a16a3994c264a3ee0ad0d8e30471f20f13f1e643bc7e13621  bin/fbink
 c51f2ad1daa02ddb1ccf4dceacf498229672309b9315a77fe878065eac5ff0a9  bin/hwcomposer.kindle.so
 e74268b72535db261a41444925b3c055352f1192085e588918f6fa941ca8836e  bin/libvdshim.so
@@ -19,27 +26,13 @@ e74268b72535db261a41444925b3c055352f1192085e588918f6fa941ca8836e  bin/libvdshim.
 8ab0ffbfc2b731485715b8a317a2d0c91a4f331d7ba2ac6a0901e4005ba4b02d  bin/vdlmk
 db95ab881d4524abd5a156af7b4fdecba34036cbec9bdae340d84ccacdf548e0  bin/vdloopdio
 685f951d966bdfcab7dae83398cd6e6aba5446da13d00dc4aeade9d46671c90a  bin/vdmemd
-4c17a0d081395946ffc484d9ec9edb97edb789a9b93cdc2402aa4ced05909fe8  bin/vdminipanel
+18dcc875aad52b18902214af75df638c1a96a8d5e8bdc2dcd32a0398fb340a96  bin/vdminipanel
 10bbb36d045269a1cb91e13696a1178566a219a964a726f798a44b8f6ad9ada6  bin/vdnocap
 fdeb2f91865b6e121f2334c5660010d042bb3c04687beeb0d0c6a7fbb68e06b9  bin/vdshutwatch
-fd2708d193d0070031e6a61f176e1c25288e2b75a99016d6c45baf894139cd05  bin/veradroid-epd
-182535f473964719cf1fdba4c856c1a94bff14e8310ff6c718d711c5e5010003  bin/veradroid-input
-ee7d7087af1be026fbdaaf31d9e7656e6efb1a4108c02e0fb42fccfc057681ec  kmod/4.1.15-lab126/pw4-5151/binder.ko
-2f318a6d069398619fa4ee87cd7b8ff5829798b212c40e8834f8ffe7378636fd  kmod/4.1.15-lab126/pw4-5151/uinput.ko
-1201a5928cab6315e4b31fbdc6fbf00f1f5480df8b587dd16c2caf054f823556  kmod/4.1.15-lab126/pw4-5151/uname-v
-41570c74584396b7fc6d967f0fb03fbb563ff5090ceb811a3e786c2a2e20b6a6  kmod/4.1.15-lab126/pw4-5161001/binder.ko
-ca724746fd0713921156dff2633d34bc75ef72cb764d096e5f1fbf11f435d67d  kmod/4.1.15-lab126/pw4-5161001/uinput.ko
-09203a1c5a7e1954bfb9338e788d25d0a365691cbfe57db5b5e6c3dc25a5b70e  kmod/4.1.15-lab126/pw4-5161001/uname-v
-de6106e74f6fc3c8672052588b22c6b875aac0d58eaaa07430b7e5c924223be2  kmod/4.1.15-lab126/pw4-5171003/binder.ko
-3caaebf46475c33b6aacb520965718ee12e87708f961efec1155413b43c86f0a  kmod/4.1.15-lab126/pw4-5171003/uinput.ko
-56423922dcbbcd07cdffe93fa452c00d5fa7e6ede9db9c9173aa9bdaa7a01a6e  kmod/4.1.15-lab126/pw4-5171003/uname-v
-5b752722018137b250c2677f419dff7bb8340ae47c63a5c29101a8c8b05ad324  kmod/4.1.15-lab126/pw4-5181/binder.ko
-d743e0c9f7cf2e76594f4623b79cf8950b476dc87e48fb9f6304dc0fe06fd7c1  kmod/4.1.15-lab126/pw4-5181/uinput.ko
-a5893bff98e57f0e0682671518f8422bd19e80d34b06e69813f8b79b07ddc9bc  kmod/4.1.15-lab126/pw4-5181/uname-v
-02abf1d0a19aacb73dc4e43f3035b0560d26fc9711d43b6b6864254545a49ce0  kmod/extra/4.1.15-lab126/pw4-5151/versions.txt
-dca21c0d6f00c980073bef3d6eb5e5921b84ef690ab6144cfec3744496eebb57  kmod/extra/4.1.15-lab126/pw4-5151/zram.ko
-9107f6ea5e2674fa2890ed965c350ed8bcb9632cb3199b28da2b5387b8d1bcf3  kmod/extra/4.1.15-lab126/pw4-5151/vdloop.ko
-9107f6ea5e2674fa2890ed965c350ed8bcb9632cb3199b28da2b5387b8d1bcf3  kmod/extra/4.1.15-lab126/pw4-5161001/vdloop.ko
-9107f6ea5e2674fa2890ed965c350ed8bcb9632cb3199b28da2b5387b8d1bcf3  kmod/extra/4.1.15-lab126/pw4-5171003/vdloop.ko
-e637b5a1de2546c300e35aff29e5b840f5d90856c497ec91cbf2d943e8dc532b  kmod/extra/4.1.15-lab126/pw4-5181/vdloop.ko
+b804cfe6dc325bb05aa08885a9d2339e8dd42315a3a6dce92696032760706ca9  bin/veradroid-epd
+cfe1d07f7ae4457b97d2a4d731e52985d3c6dc97082f1d0902099d4bf5315a6c  bin/veradroid-input
+bdb3d52de1dc31ef35b53a59eda4a03d69eaf6bd7df559385b7fe20329874b52  kmod/3.0.35-lab126/binder-compatbrk.ko
+c38b573d347782562df6b0b6c9b642aa2e9dea7c592ab66478f63d45a542d438  kmod/3.0.35-lab126/binder.ko
+fbcf9f4830e51ad9dad9466f67bc222c21b8a922b67034404e4e8ae391dc4d0b  kmod/3.0.35-lab126/zram.ko
+7bcd30cd9986cbf69c238007b7ec31143f57e3c0cb9a036a338853f91018bd85  kmod/extra/3.0.35-lab126/vdloop.ko
 4e2f3fa2cfaf6d8564b8dddf5511d2ed7a16f31749187fddf8d3e11f6cc6ba1b  rootfs/kpw3-rootfs.tar.gz

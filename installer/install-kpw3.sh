@@ -8,7 +8,7 @@
 #
 # 运行方式（弹出 USB 后，KPW3 通过 SSH 执行）：
 #   sh /mnt/us/zdroid-kpw3-src/installer/install-kpw3.sh
-#   # 可选指定 ext4 镜像大小（默认 1536 MB）：
+#   # 可选指定系统盘镜像大小（默认 1536 MB）：
 #   IMG_MB=1536 sh /mnt/us/zdroid-kpw3-src/installer/install-kpw3.sh
 {
 set -u
@@ -116,31 +116,20 @@ KREL=$(uname -r)
 KV=$(uname -v)
 say "Kernel: $KREL | $KV"
 case "$KREL" in
-    4.1.*) ;;
-    *) say "WARNING: expected KPW3 4.1.x kernel, got $KREL" ;;
+    3.0.35-lab126) ;;
+    *) die "Unsupported kernel $KREL" "ZDroid KPW3 needs the 3.0.35-lab126 kernel (Kindle Paperwhite 3)"
 esac
 
 [ -d "$ASSETS_DIR/bin" ]  || die "Missing $ASSETS_DIR/bin"  "Run deploy-kpw3.sh --stage-usb first"
 [ -d "$ASSETS_DIR/kmod" ] || die "Missing $ASSETS_DIR/kmod" "Run deploy-kpw3.sh --stage-usb first"
 [ -f "$ROOTFS_TAR" ]      || die "Missing $ROOTFS_TAR"      "Run deploy-kpw3.sh --stage-usb first"
 
-# 2. 严格校验本机 KPW4 4.1.15 binder.ko uname-v 精确匹配
-say "Checking KPW4 4.1.15 binder.ko..." "$KREL"
-_kmod_ok=0
-for _uf in "$ASSETS_DIR/kmod/$KREL"/pw4-*/uname-v; do
-    [ -f "$_uf" ] || continue
-    while IFS= read -r _line || [ -n "$_line" ]; do
-        if [ "$_line" = "$KV" ]; then
-            _kmod_ok=1
-            say "Matched kmod: $(basename "$(dirname "$_uf")")"
-            break
-        fi
-    done < "$_uf"
-    [ "$_kmod_ok" = 1 ] && break
-done
-if [ "$_kmod_ok" != 1 ]; then
-    die "No matching KPW3 binder.ko for this firmware" "uname-v: $KV"
-fi
+# 2. 校验 3.0.35 模块套件：所有 PW3 固件共用一套，内核按 vermagic 校验，没有也不需要 uname-v
+say "Checking KPW3 3.0.35 binder.ko..." "$KREL"
+_KM="$ASSETS_DIR/kmod/$KREL"
+[ -f "$_KM/binder.ko" ] || [ -f "$_KM/binder-compatbrk.ko" ] \
+    || die "No 3.0.35 module set for this kernel" "Missing $_KM/binder.ko"
+[ -f "$_KM/zram.ko" ] || say "WARNING: zram.ko missing, compressed swap will be disabled"
 
 # 3. 先确保 /mnt/base-us 可执行，再停掉可能仍在运行的旧容器
 case "$(stat -f -c %T /mnt/base-us 2>/dev/null || true)" in
@@ -174,7 +163,7 @@ cp -rf "$SRC_DIR/entries/." "$ZD/entries/" || die "Failed to copy entries/"
 cp -f "$SRC_DIR/config/zdroid.conf" "$ZD/config/zdroid.conf" || die "Failed to copy zdroid.conf"
 chmod 755 "$ZD/runtime/"*.sh "$ZD/entries/"*.sh "$ZD/tools/"*.sh 2>/dev/null || true
 
-# 5. 创建或复用 ext4 系统盘镜像（先清旧 .tmp 再验空间；8MB 分块低优先级写入 + sync 防看门狗超时）
+# 5. 创建或复用系统盘镜像（3.0.35 内核用 ext3，与上游一致；文件系统类型随内核选择）（先清旧 .tmp 再验空间；8MB 分块低优先级写入 + sync 防看门狗超时）
 if [ ! -f "$SYSTEM_IMG" ]; then
     rm -f "$SYSTEM_IMG.tmp"
     _free_mb=$(df -Pm /mnt/base-us 2>/dev/null | awk 'NR==2 {print $4}')
@@ -182,7 +171,9 @@ if [ ! -f "$SYSTEM_IMG" ]; then
     if [ "${_free_mb:-0}" -lt "$_need_mb" ] 2>/dev/null; then
         die "Not enough free space on /mnt/base-us (${_free_mb:-0}MB < ${_need_mb}MB)"
     fi
-    say "Creating ${IMG_MB}MB ext4 image..." "Chunked 8MB writes (2-4 min)"
+    case "$KREL" in 3.0.*) FS_TYPE=ext3; MKFS_TOOL=mkfs.ext3 ;; *) FS_TYPE=ext4; MKFS_TOOL=mkfs.ext4 ;; esac
+    command -v "$MKFS_TOOL" >/dev/null 2>&1 || die "$MKFS_TOOL not found in this firmware" "Cannot create the $FS_TYPE image"
+    say "Creating ${IMG_MB}MB $FS_TYPE image..." "Chunked 8MB writes (2-4 min)"
     _chunks=$((IMG_MB / 8))
     _c=0
     while [ "$_c" -lt "$_chunks" ]; do
@@ -196,10 +187,11 @@ if [ ! -f "$SYSTEM_IMG" ]; then
         fi
     done
     sync 2>/dev/null || true
-    say "Formatting ext4 system image..."
-    nice -n 19 mkfs.ext4 -F -O ^metadata_csum "$SYSTEM_IMG.tmp" >/dev/null 2>&1 \
-        || nice -n 19 mkfs.ext4 -F "$SYSTEM_IMG.tmp" >/dev/null 2>&1 \
-        || die "mkfs.ext4 failed"
+    _mkfs_opt=; [ "$FS_TYPE" = ext4 ] && _mkfs_opt="-O ^metadata_csum"
+    say "Formatting $FS_TYPE system image..."
+    nice -n 19 "$MKFS_TOOL" -F $_mkfs_opt "$SYSTEM_IMG.tmp" >/dev/null 2>&1 \
+        || nice -n 19 "$MKFS_TOOL" -F "$SYSTEM_IMG.tmp" >/dev/null 2>&1 \
+        || die "$MKFS_TOOL failed"
     mv -f "$SYSTEM_IMG.tmp" "$SYSTEM_IMG"
 else
     say "Reusing existing $SYSTEM_IMG (user data preserved)"
