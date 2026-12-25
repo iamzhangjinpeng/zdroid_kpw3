@@ -38,7 +38,7 @@ run_overview() {
     for _kf in "$ZD/kmod/$(uname -r)"/*.ko "$ZD/kmod/extra/$(uname -r)"/*.ko; do
         [ -f "$_kf" ] && echo "  ko: ${_kf#$ZD/}"
     done
-    echo "  binder: refcnt=$(cat /sys/module/binder/refcnt 2>/dev/null || echo n/a) compatbrk_cfg=${BINDER_COMPATBRK:-0}"
+    echo "  binder: refcnt=$(cat /sys/module/binder/refcnt 2>/dev/null || echo n/a) compat_brk=$(zcat /proc/config.gz 2>/dev/null | grep -q '^CONFIG_COMPAT_BRK=y' && echo y || echo n)"
     if [ -r /proc/modules ]; then echo "  [/proc/modules]"; sed 's/^/    /' /proc/modules; fi
     if [ -r /proc/misc ]; then echo "  [/proc/misc]"; sed 's/^/    /' /proc/misc; fi
     for _dn in /dev/vndbinder /dev/binder /dev/net/tun /dev/uinput /dev/ashmem; do
