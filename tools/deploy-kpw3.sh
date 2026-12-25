@@ -114,10 +114,10 @@ case "$MODE" in
             chmod 755 "$_dst/bin/veradroid-epd" 2>/dev/null || true
             echo "[deploy] updated $_dst/bin/veradroid-epd"
         fi
-        # 若本地已放置 vdloop.ko（按套件或单文件），同步到 Kindle 的 kmod/extra/4.1.15-lab126/
-        if [ -d "$REPO/assets/kmod/extra/4.1.15-lab126" ] && [ -d "$_dst/kmod" ]; then
+        # 若本地已放置 vdloop.ko（按套件或单文件），同步到 Kindle 的 kmod/extra/3.0.35-lab126/
+        if [ -d "$REPO/assets/kmod/extra/3.0.35-lab126" ] && [ -d "$_dst/kmod" ]; then
             _vdsynced=0
-            for _vko in "$REPO/assets/kmod/extra/4.1.15-lab126/vdloop.ko" "$REPO/assets/kmod/extra/4.1.15-lab126"/*/vdloop.ko; do
+            for _vko in "$REPO/assets/kmod/extra/3.0.35-lab126/vdloop.ko" "$REPO/assets/kmod/extra/3.0.35-lab126"/*/vdloop.ko; do
                 [ -f "$_vko" ] || continue
                 _vrel=${_vko#"$REPO/assets/"}
                 mkdir -p "$_dst/$(dirname "$_vrel")"
@@ -153,8 +153,8 @@ case "$MODE" in
                 | ssh "$TARGET" 'set -e; [ -d /mnt/base-us/zdroid-kpw3/bin ] && tar -xf - -C /mnt/base-us/zdroid-kpw3/bin && chmod 755 /mnt/base-us/zdroid-kpw3/bin/veradroid-epd'
             echo "[deploy] synced bin/veradroid-epd"
         fi
-        if [ -d "$REPO/assets/kmod/extra/4.1.15-lab126" ]; then
-            _vkos=$(cd "$REPO/assets" && find kmod/extra/4.1.15-lab126 -name 'vdloop.ko' 2>/dev/null || true)
+        if [ -d "$REPO/assets/kmod/extra/3.0.35-lab126" ]; then
+            _vkos=$(cd "$REPO/assets" && find kmod/extra/3.0.35-lab126 -name 'vdloop.ko' 2>/dev/null || true)
             if [ -n "$_vkos" ]; then
                 # shellcheck disable=SC2086
                 tar --format=ustar -cf - -C "$REPO/assets" $_vkos \

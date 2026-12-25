@@ -2,7 +2,7 @@
 # ZDroid KPW3 — 超轻看门狗（60s 周期、零 dumpsys window）、积极 Wi-Fi 省电与 cmd FIFO 监听
 
 # --- 1. 状态写入（仅在面板请求时按需执行，平时零轮询）---
-# 注意：KPW4 的 max77796-battery/uevent 超过 28 行，严禁写入 change（会导致原生 powerd 堆越界 SIGABRT）
+# 注意：电源芯片（KPW4 为 max77796，PW3 为 max77696）的 *-battery/uevent 超过 28 行，严禁写入 change（会导致原生 powerd 堆越界 SIGABRT）
 status_write() {
     _svc=com.lab126.powerd
     _bat=$(lipc-get-prop "$_svc" battLevel 2>/dev/null)
