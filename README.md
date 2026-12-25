@@ -76,14 +76,27 @@
 
 前提：源代码目录中已有 `assets/` 文件夹，且 `sh tools/prepare-assets.sh --verify` 显示 `ok=20 missing=0 diff=0`。
 
-1. 在 Kindle 根目录新建 `zdroid-kpw3-src` 文件夹，把源代码目录中的 `runtime`、`config`、`entries`、
-   `installer`、`tools`、`assets`、`prebuilt`、`LICENSE` 复制进去。
-2. 把 `entries/ZDroid-Install.sh` 复制到 Kindle 的 `documents` 文件夹。
-3. 弹出 USB，在书架点击 `ZDroid Install`。安装过程会显示中文进度，完成后自动回到书架，
-   并出现 `ZDroid WeRead` 图标。
-4. 首次启动前，把微信读书墨水屏版 APK 放进 Kindle 根目录的 `zdroid-apks` 文件夹，启动后会自动安装。
+1. 用 USB 连接 Kindle，确认电脑上出现 Kindle 盘符（macOS 下通常是 `/Volumes/Kindle`）。
+2. 在源代码目录中执行：
+
+   ```sh
+   sh tools/deploy-kpw3.sh --stage-usb /Volumes/Kindle
+   ```
+
+   脚本会先确认 `assets/` 齐全，再把所需文件部署到 Kindle 根目录的 `zdroid-kpw3-src` 文件夹，
+   创建 `zdroid-apks` 文件夹，并把安装入口 `ZDroid-Install.sh` 放进 `documents`。
+3. 把微信读书墨水屏版 APK 放进 Kindle 根目录的 `zdroid-apks` 文件夹。
+4. 弹出 USB，在书架点击 `ZDroid Install`。安装时会一并安装 APK，过程显示中文进度，完成后自动回到书架，
+   并出现 `ZDroid WeRead` 图标。之后放进 `zdroid-apks` 的 APK 会在下次启动时自动安装。
 
 安装会在 Kindle 根目录创建约 1.5 GB 的系统盘 `zdroid-kpw3-sys.img`，用来存放系统和应用数据。
+安装前 Kindle 的剩余空间需要不少于约 1.7 GB；空间不足、内核版本不符或固件缺少创建系统盘的工具时，
+安装会提示原因并退出，不做任何改动。
+
+建议使用上面的部署脚本，而不是在访达或资源管理器里手动复制：macOS 手动复制会在 Kindle 上留下 `._` 开头的
+隐藏文件，脚本会自动清理。如果不方便运行脚本，也可以手动把源代码目录中的 `runtime`、`config`、`entries`、
+`installer`、`tools`、`assets`、`prebuilt`、`LICENSE` 复制到 Kindle 的 `zdroid-kpw3-src` 文件夹，
+并把 `entries/ZDroid-Install.sh` 复制到 Kindle 的 `documents` 文件夹。
 
 ## 开发与部署
 
@@ -117,7 +130,7 @@ zdroid_kpw3/
 
 ## 已知限制与未验证项
 
-- **没有 PW3 真机**：内核模块加载、ext3 系统盘、休眠唤醒、显示效果都没有在真机上跑过。
+- **没有 PW3 真机**：内核模块加载、ext3 系统盘、休眠唤醒、显示效果、前光关灯都没有在真机上跑过。
   首次启动若卡住，长按电源键重启即可回到 Kindle 原生系统；安装不会改动 Kindle 系统分区。
 - **调参未做**：`BOOST_MS`、`KFB_SETTLE`、`VM_SWAPPINESS` 等都是沿用值，需要真机实测后再调。
 - **面板二进制未经真机确认**：`vdminipanel` 与 `hwcomposer.kindle.so` 取自上游最新的离线包（build 0.4.122），
