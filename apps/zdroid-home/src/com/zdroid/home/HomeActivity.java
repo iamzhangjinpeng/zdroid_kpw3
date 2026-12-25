@@ -45,7 +45,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Kindle Paperwhite 4 bookshelf-grid launcher.
+ * Kindle Paperwhite 3 bookshelf-grid launcher.
  * Pure paper-white + charcoal-black, 0 animations, monochrome-filtered icons.
  */
 public class HomeActivity extends Activity {
@@ -72,7 +72,7 @@ public class HomeActivity extends Activity {
     private Dialog mUninstallDialog;
     private boolean mUninstalling = false;
     private boolean mLaunching = false;
-    private String mDefaultCountText = "ZDroid KPW4";
+    private String mDefaultCountText = "ZDroid KPW3";
     private String mLastShelfSig = null;
     private Runnable mResetCountRunnable;
     private Runnable mResetKindleRunnable;
@@ -191,7 +191,7 @@ public class HomeActivity extends Activity {
         rightCol.addView(mStatusView);
 
         mCountView = new TextView(this);
-        mCountView.setText("ZDroid KPW4");
+        mCountView.setText("ZDroid KPW3");
         mCountView.setTextColor(0xFF444444);
         mCountView.setBackgroundColor(Color.WHITE);
         mCountView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
@@ -350,7 +350,7 @@ public class HomeActivity extends Activity {
         mGrid.removeAllViews();
 
         mDefaultCountText = apps.isEmpty()
-                ? "共 0 个应用 · ZDroid KPW4"
+                ? "共 0 个应用 · ZDroid KPW3"
                 : "共 " + apps.size() + " 个应用 · 长按卸载";
         if (!mUninstalling) {
             mCountView.setText(mDefaultCountText);

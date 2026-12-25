@@ -1,13 +1,13 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Build display/epd.c into a static veradroid-epd for KPW4.
+# Build display/epd.c into a static veradroid-epd for KPW3.
 # The binary on the device runs NEON in the Y8 row compare, so this passes -mfpu=neon.
-# Needs Docker. Output: out/epd-kpw4/veradroid-epd (out/ is gitignored).
-#   sh tools/cross/build-epd-kpw4.sh
+# Needs Docker. Output: out/epd-kpw3/veradroid-epd (out/ is gitignored).
+#   sh tools/cross/build-epd-kpw3.sh
 set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 IMAGE=vdcross-legacy:gcc5-glibc219
-WORK=${VD_BUILD:-$ROOT/out/epd-kpw4}
+WORK=${VD_BUILD:-$ROOT/out/epd-kpw3}
 FB=${FBINK_DIR:-$WORK/FBInk}
 
 mkdir -p "$WORK"
@@ -44,10 +44,10 @@ set -e
 cd /fbink
 FPU="-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mfloat-abi=hard"
 # A previously built libfbink.a is not rebuilt just because flags changed.
-if ! grep -qx "$FPU" .kpw4-fpu 2>/dev/null || [ ! -f Release/libfbink.a ]; then
+if ! grep -qx "$FPU" .kpw3-fpu 2>/dev/null || [ ! -f Release/libfbink.a ]; then
     rm -rf Release
     make kindle CROSS_TC=arm-linux-gnueabihf EXTRA_CFLAGS="$FPU" || [ -f Release/libfbink.a ]
-    printf "%s\n" "$FPU" > .kpw4-fpu
+    printf "%s\n" "$FPU" > .kpw3-fpu
 fi
 [ -f Release/libfbink.a ]
 arm-linux-gnueabihf-gcc -O2 -static -pthread -Wall -Wno-unused-function \

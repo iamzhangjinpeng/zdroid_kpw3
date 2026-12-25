@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 彻底停止容器、清理全部挂载与循环设备并安全恢复 Kindle 书架
+# ZDroid KPW3 — 彻底停止容器、清理全部挂载与循环设备并安全恢复 Kindle 书架
 # 参数：
 #   (无)        完整停止 + 恢复 Kindle 界面 + USB 就绪检查
 #   --shutdown  由 vdshutwatch 关机钩子调用：停容器卸镜像，不拉回 Kindle UI
@@ -15,7 +15,7 @@ esac
 
 ZD=${ZD:-$(cd "$(dirname "$0")/.." && pwd)}
 . "$ZD/runtime/lib/core.sh"
-. "$ZD/runtime/lib/kpw4_tune.sh"
+. "$ZD/runtime/lib/kpw3_tune.sh"
 . "$ZD/runtime/lib/kindle_ui.sh"
 . "$ZD/runtime/lib/container.sh"
 . "$ZD/runtime/lib/weread.sh"
@@ -25,7 +25,7 @@ kmsg() { [ -n "$SHUT" ] && echo "zdroid-stop: $*" > /dev/kmsg 2>/dev/null || tru
 
 # --stale 快速跳过判定
 if [ -n "$STALE" ]; then
-    _sp=$(cat /tmp/zdroid-kpw4-stop.pid 2>/dev/null)
+    _sp=$(cat /tmp/zdroid-kpw3-stop.pid 2>/dev/null)
     if ! { [ -n "$_sp" ] && kill -0 "$_sp" 2>/dev/null; } \
        && [ ! -f "$W/pid" ] && [ ! -f "$W/epd.pid" ] && [ ! -f "$W/input.pid" ] \
        && [ ! -d "$X" ] && [ ! -d "$FZ" ] \
@@ -35,7 +35,7 @@ if [ -n "$STALE" ]; then
 fi
 
 # 防止并发 stop 叠加（原子锁目录；已有 stop 运行时等待其收尾）
-STOP_LOCK=/tmp/zdroid-kpw4-stop.lock
+STOP_LOCK=/tmp/zdroid-kpw3-stop.lock
 if [ -z "$STALE" ]; then
     if ! mkdir "$STOP_LOCK" 2>/dev/null; then
         _li=0
@@ -57,8 +57,8 @@ if [ -z "$STALE" ]; then
         mkdir "$STOP_LOCK" 2>/dev/null || { [ -z "$SHUT" ] && exit 0; }
     fi
     echo $$ > "$STOP_LOCK/pid"
-    echo $$ > /tmp/zdroid-kpw4-stop.pid
-    trap 'rm -f /tmp/zdroid-kpw4-stop.pid "$STOP_LOCK/pid"; rmdir "$STOP_LOCK" 2>/dev/null' EXIT
+    echo $$ > /tmp/zdroid-kpw3-stop.pid
+    trap 'rm -f /tmp/zdroid-kpw3-stop.pid "$STOP_LOCK/pid"; rmdir "$STOP_LOCK" 2>/dev/null' EXIT
 fi
 
 kmsg "begin"
@@ -145,7 +145,7 @@ if [ -z "$STALE" ] && [ -z "$SHUT" ] && [ -z "$RS" ]; then
     fi
 fi
 
-# 彻底终止所有容器进程（KPW4 hostns 无 PID 命名空间，按 rootfs/loop 精确识别）
+# 彻底终止所有容器进程（KPW3 hostns 无 PID 命名空间，按 rootfs/loop 精确识别）
 _i=0
 while [ "$_i" -lt 20 ]; do
     _cps=$(container_pids "$_croot")
@@ -166,9 +166,9 @@ done
 if [ -f "$W/fb0.rotate.orig" ] && [ -w /sys/class/graphics/fb0/rotate ]; then
     cat "$W/fb0.rotate.orig" > /sys/class/graphics/fb0/rotate 2>/dev/null || true
 fi
-kpw4_cpu_tune_restore
-kpw4_cpu_restore
-kpw4_mem_restore
+kpw3_cpu_tune_restore
+kpw3_cpu_restore
+kpw3_mem_restore
 wifi_restore_iface
 
 # 正常停止时保留最近一次运行时日志尾部到 U 盘，便于重启/插 USB 后排查问题（关机路径不写 /mnt/base-us）
@@ -196,11 +196,11 @@ rm -f "$W/pid" "$W/booted" "$W/frozen" "$W/saver_frozen" "$W/saver_nofreeze" "$W
 
 # 把 stdout/stderr 挪出系统盘再卸载 ext4 镜像（避免 $SYS busy；限制 /tmp 日志体积防占满 tmpfs）
 cd / 2>/dev/null || true
-if [ -f /tmp/zdroid-kpw4-stop.log ] && [ "$(wc -c < /tmp/zdroid-kpw4-stop.log 2>/dev/null || echo 0)" -gt 65536 ]; then
-    tail -c 32768 /tmp/zdroid-kpw4-stop.log > /tmp/zdroid-kpw4-stop.log.t 2>/dev/null \
-        && mv -f /tmp/zdroid-kpw4-stop.log.t /tmp/zdroid-kpw4-stop.log || rm -f /tmp/zdroid-kpw4-stop.log.t
+if [ -f /tmp/zdroid-kpw3-stop.log ] && [ "$(wc -c < /tmp/zdroid-kpw3-stop.log 2>/dev/null || echo 0)" -gt 65536 ]; then
+    tail -c 32768 /tmp/zdroid-kpw3-stop.log > /tmp/zdroid-kpw3-stop.log.t 2>/dev/null \
+        && mv -f /tmp/zdroid-kpw3-stop.log.t /tmp/zdroid-kpw3-stop.log || rm -f /tmp/zdroid-kpw3-stop.log.t
 fi
-exec >>/tmp/zdroid-kpw4-stop.log 2>&1
+exec >>/tmp/zdroid-kpw3-stop.log 2>&1
 
 if [ -z "$STALE" ]; then
     storage_umount
@@ -272,7 +272,7 @@ if [ -z "$STALE" ] && [ -z "$RS" ]; then
         lipc-set-prop com.lab126.appmgrd start "app://com.lab126.KPPMainApp?view=KPP_HOME" 2>/dev/null || true
         DISPLAY=:0 xrefresh 2>/dev/null || true
     fi
-    [ -d "$ZD/logs" ] && [ -f /tmp/zdroid-kpw4-stop.log ] && tail -n 80 /tmp/zdroid-kpw4-stop.log > "$ZD/logs/stop.log" 2>/dev/null || true
+    [ -d "$ZD/logs" ] && [ -f /tmp/zdroid-kpw3-stop.log ] && tail -n 80 /tmp/zdroid-kpw3-stop.log > "$ZD/logs/stop.log" 2>/dev/null || true
     save_exit_ui_snapshot
     sync 2>/dev/null || true
 fi

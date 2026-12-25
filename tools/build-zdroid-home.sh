@@ -63,18 +63,18 @@ find "$BUILD_DIR/classes" -name '*.class' -exec "$BT_DIR/d8" --min-api 25 --lib 
 if [ ! -f "$KEYSTORE" ]; then
     keytool -genkeypair -v \
         -keystore "$KEYSTORE" \
-        -storepass zdroidkpw4 \
-        -keypass zdroidkpw4 \
+        -storepass zdroidkpw3 \
+        -keypass zdroidkpw3 \
         -alias zdroid \
         -keyalg RSA -keysize 2048 -validity 10000 \
-        -dname "CN=ZDroid KPW4, O=ZDroid, C=CN" >/dev/null 2>&1
+        -dname "CN=ZDroid KPW3, O=ZDroid, C=CN" >/dev/null 2>&1
 fi
 
 "$BT_DIR/apksigner" sign \
     --ks "$KEYSTORE" \
     --ks-key-alias zdroid \
-    --ks-pass pass:zdroidkpw4 \
-    --key-pass pass:zdroidkpw4 \
+    --ks-pass pass:zdroidkpw3 \
+    --key-pass pass:zdroidkpw3 \
     --v1-signing-enabled true \
     --v2-signing-enabled true \
     --v3-signing-enabled false \

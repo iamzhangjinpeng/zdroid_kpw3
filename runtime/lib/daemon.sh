@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 超轻看门狗（60s 周期、零 dumpsys window）、积极 Wi-Fi 省电与 cmd FIFO 监听
+# ZDroid KPW3 — 超轻看门狗（60s 周期、零 dumpsys window）、积极 Wi-Fi 省电与 cmd FIFO 监听
 
 # --- 1. 状态写入（仅在面板请求时按需执行，平时零轮询）---
 # 注意：KPW4 的 max77796-battery/uevent 超过 28 行，严禁写入 change（会导致原生 powerd 堆越界 SIGABRT）
@@ -27,7 +27,7 @@ status_write() {
         echo "wifissid=${_wname}"
         echo "invert=${KFB_INVERT:-0}"
         echo "directboot=0"
-        echo "minibuild=kpw4-1.1.3"
+        echo "minibuild=kpw3-1.0.0"
         echo "memfree_mb=${_mem:-0}"
         echo "memavail_mb=${_mem:-0}"
         echo "diskfree_mb=${_disk:-0}"
@@ -86,7 +86,7 @@ do_exit() {
 
     # 尚未开机完成时直接彻底停止，不冻结半截系统
     if [ ! -f "$W/booted" ]; then
-        exec >>/tmp/zdroid-kpw4-stop.log 2>&1
+        exec >>/tmp/zdroid-kpw3-stop.log 2>&1
         ZD="$ZD" sh "$ZD/runtime/zdroid-stop.sh" >/dev/null 2>&1
         exit 0
     fi
@@ -103,12 +103,12 @@ do_exit() {
                 [ -n "$_cpid" ] && [ "$_cpid" != "$_me_pid" ] && [ "$_cpid" != "$$" ] && kill "$_cpid" 2>/dev/null || true
             fi
             rm -f "$W/cmd.pid"
-            kpw4_cpu_tune_restore
-            kpw4_cpu_restore
+            kpw3_cpu_tune_restore
+            kpw3_cpu_restore
             input_release
             wifi_restore_iface
             sleep_watch_stop
-            kpw4_dedup_stop
+            kpw3_dedup_stop
             alive "$W/minipanel.pid" && kill "$(cat "$W/minipanel.pid")" 2>/dev/null || true
             rm -f "$W/minipanel.pid"
             framework_start
@@ -119,7 +119,7 @@ do_exit() {
         t "daemon: freeze failed, falling back to full stop"
     fi
 
-    exec >>/tmp/zdroid-kpw4-stop.log 2>&1
+    exec >>/tmp/zdroid-kpw3-stop.log 2>&1
     ZD="$ZD" sh "$ZD/runtime/zdroid-stop.sh" >/dev/null 2>&1
     exit 0
 }
@@ -127,7 +127,7 @@ do_exit() {
 do_stop() {
     t "daemon: full stop requested"
     exec 3>&- 2>/dev/null || true
-    exec >>/tmp/zdroid-kpw4-stop.log 2>&1
+    exec >>/tmp/zdroid-kpw3-stop.log 2>&1
     ZD="$ZD" sh "$ZD/runtime/zdroid-stop.sh" >/dev/null 2>&1
     exit 0
 }
@@ -136,7 +136,7 @@ do_restart() {
     t "daemon: restart requested"
     touch "$W/restarting"
     exec 3>&- 2>/dev/null || true
-    exec >>/tmp/zdroid-kpw4-stop.log 2>&1
+    exec >>/tmp/zdroid-kpw3-stop.log 2>&1
     ZD="$ZD" sh "$ZD/runtime/zdroid-stop.sh" >/dev/null 2>&1
     ZD="$ZD" sh "$ZD/runtime/zdroid-start.sh" </dev/null >/dev/null 2>&1 &
     exit 0
@@ -178,7 +178,7 @@ wifi_powersave_tick() {
     fi
 }
 
-# --- 4b. Wi-Fi 唤醒重连与 hostnet 假连接自愈（针对 KPW4 hostnet 唤醒重建 wlan0 导致 Android 断网）---
+# --- 4b. Wi-Fi 唤醒重连与 hostnet 假连接自愈（针对 KPW3 hostnet 唤醒重建 wlan0 导致 Android 断网）---
 net_host_up() {
     if [ -r /sys/class/net/wlan0/operstate ]; then
         read -r _nh_op < /sys/class/net/wlan0/operstate 2>/dev/null || _nh_op=
@@ -546,7 +546,7 @@ watchdog_loop() {
         # Mode 2 写 dedup.dio_skip 且不建 dedup.pid：平时跳过，每 5 tick 再确认仍为 direct I/O
         if ! alive "$W/dedup.pid"; then
             if [ ! -f "$W/dedup.dio_skip" ] || [ $((_tick % 5)) -eq 0 ]; then
-                kpw4_dedup_start
+                kpw3_dedup_start
             fi
         fi
         if [ -x "$ZD/bin/vdmemd" ] && [ -f "$W/vdmemd.pid" ] && ! alive "$W/vdmemd.pid" && [ ! -f "$W/restarting" ]; then
@@ -575,7 +575,7 @@ watchdog_loop() {
         read -r _now _ < /proc/uptime 2>/dev/null; _now=${_now%%.*}
         if [ $((_now - _lmk_t)) -ge 300 ]; then
             _lmk_t=$_now
-            kpw4_lmkd_tune quiet
+            kpw3_lmkd_tune quiet
         fi
 
         # 积极 Wi-Fi 省电

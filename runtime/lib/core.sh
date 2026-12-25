@@ -6,10 +6,10 @@ PATH=/usr/bin:/bin:/usr/sbin:/sbin:$PATH
 export PATH
 
 # 固定路径常量
-ZD=${ZD:-/mnt/base-us/zdroid-kpw4}
-SYS=/mnt/base-us/system/zdroid-kpw4
-SYSTEM_IMG=/mnt/base-us/zdroid-kpw4-sys.img
-W=/dev/shm/zdroid-kpw4
+ZD=${ZD:-/mnt/base-us/zdroid-kpw3}
+SYS=/mnt/base-us/system/zdroid-kpw3
+SYSTEM_IMG=/mnt/base-us/zdroid-kpw3-sys.img
+W=/dev/shm/zdroid-kpw3
 R=$SYS/rootfs
 X=$W/kfb
 FZ=$W/freezer/vd
@@ -25,9 +25,9 @@ if [ -z "${_ZD_LOOP_ENV_CAPTURED:-}" ]; then
 fi
 
 # KPW4 固定硬件常量（10 代 moonshine / rex）
-KPW4_W=1072
-KPW4_H=1448
-KPW4_DPI=300
+KPW3_W=1072
+KPW3_H=1448
+KPW3_DPI=300
 
 # KPW4 4.1.15 内核为 2G/2G 虚拟地址分割：
 # 带 ro.vd.artbase 的镜像使用 8MB 栈（自顶向下 mmap）；老镜像用 unlimited 栈避免 libart 与 boot image 重叠。
@@ -121,7 +121,7 @@ zd_splash_fb() { # text px [flash]
     _zdsa_fit=$("$FBINK" -l -m -t "regular=$KFONT,px=$2,compute" "$1" 2>/dev/null) || _zdsa_fit=
     _zdsa_bh=$(printf '%s' "$_zdsa_fit" | sed -n 's/.*bbox_height=\([0-9]*\).*/\1/p')
     [ -n "$_zdsa_bh" ] || _zdsa_bh=$2
-    _zdsa_y=$(( (KPW4_H - _zdsa_ih - _zdsa_gap - _zdsa_bh) / 2 ))
+    _zdsa_y=$(( (KPW3_H - _zdsa_ih - _zdsa_gap - _zdsa_bh) / 2 ))
     [ "$_zdsa_y" -lt 0 ] && _zdsa_y=0
     _zdsa_top=$((_zdsa_y + _zdsa_ih + _zdsa_gap))
     if [ -f "$_zdsa_art" ] \
@@ -151,7 +151,7 @@ zd_notice() { # zh en [sec]
 
 $2
 
-log: zdroid-kpw4/logs/start.log" 34 || true
+log: zdroid-kpw3/logs/start.log" 34 || true
         else
             eips -c >/dev/null 2>&1 || true
             eips 1 3 "ZDroid: $2" >/dev/null 2>&1 || true
@@ -405,7 +405,7 @@ vdloop_arm_boot() {
 img_loops() {
     for _b in /sys/block/loop*/loop/backing_file; do
         case "$(cat "$_b" 2>/dev/null || true)" in
-            *zdroid-kpw4-sys.img) _d=${_b%/loop/backing_file}; echo "${_d##*/}" ;;
+            *zdroid-kpw3-sys.img) _d=${_b%/loop/backing_file}; echo "${_d##*/}" ;;
         esac
     done
 }
@@ -515,7 +515,7 @@ storage_umount() {
     esac
 }
 
-# 容器进程识别（KPW4 hostns 无 PID 命名空间，按 rootfs 设备号:inode 精确识别）
+# 容器进程识别（KPW3 hostns 无 PID 命名空间，按 rootfs 设备号:inode 精确识别）
 root_id() { stat -L -c %d:%i "$1/." 2>/dev/null; }
 container_root_id() {
     _ip=$(cat "$W/pid" 2>/dev/null)

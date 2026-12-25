@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 信号冻结/分步解冻 + KPW4 掀盖防假死休眠监控
-# 休眠状态判定 / 唤醒兜底对齐上游 VeraDroid Mini 0.4.x（KPW4 #64/#83/#55 修复）
+# ZDroid KPW3 — 信号冻结/分步解冻 + KPW3 掀盖防假死休眠监控
+# 休眠状态判定 / 唤醒兜底对齐上游 VeraDroid Mini 0.4.x（KPW3 #64/#83/#55 修复）
 
 # --- 1. 容器信号冻结 / 解冻（KPW4 4.1.15 无 cgroup freezer；FREEZE_POWERSAVE=0 不强锁 396MHz）---
 android_freeze() {
@@ -26,7 +26,7 @@ android_thaw() {
     return 0
 }
 
-# KPW4 屏保醒来专用：先放微信读书等进程、3 秒后再放 system_server，防 TIME_TICK 10s 超时杀微信读书
+# KPW3 屏保醒来专用：先放微信读书等进程、3 秒后再放 system_server，防 TIME_TICK 10s 超时杀微信读书
 android_thaw_staged() {
     _dl=${1:-3}
     mkdir -p "$FZ"
@@ -49,7 +49,7 @@ freezer_state() {
     cat "$FZ/state" 2>/dev/null || echo THAWED
 }
 
-# --- 2. 屏保绘制（优先微信读书在读书封 -> 自定义 zdroid-kpw4/screensaver/ -> Kindle 原生屏保）---
+# --- 2. 屏保绘制（优先微信读书在读书封 -> 自定义 zdroid-kpw3/screensaver/ -> Kindle 原生屏保）---
 screensaver_show() {
     if [ "${KFB_SAVER_WEREAD_COVER:-1}" = 1 ] && [ -x "$ZD/bin/vdminipanel" ]; then
         _wc_root="$SYS"
@@ -116,7 +116,7 @@ bat_charging() {
 }
 
 # 插电进入屏保时 powerd state 可能报 charging，但 isScreenSaver=1：区分插电屏保 vs 插电亮屏
-# 老固件没有 isScreenSaver 时：明确 active 就信它；含糊的 charging 按上一次状态猜（KPW4 #83）
+# 老固件没有 isScreenSaver 时：明确 active 就信它；含糊的 charging 按上一次状态猜（KPW3 #83）
 sleep_charging_state() {
     _scs=$(zd_timeout 3 lipc-get-prop com.lab126.powerd isScreenSaver 2>/dev/null | tr -d ' \r\n')
     case "$_scs" in
@@ -147,14 +147,14 @@ saver_exit_check() {
         t "sleep: frozen for $((( _now - _t0 ) / 60))m (>= ${_h}h), cleanly stopping container to save battery"
         rm -f "$W/saver.t0"
         exec 3>&- 2>/dev/null || true
-        exec >>/tmp/zdroid-kpw4-stop.log 2>&1
+        exec >>/tmp/zdroid-kpw3-stop.log 2>&1
         ZD="$ZD" sh "$ZD/runtime/zdroid-stop.sh" >/dev/null 2>&1
         exit 0
     fi
 }
 
 # powerd 的状态和 $W/sleep.cur 对不上（漏了事件）：隔 2 秒复查，两次一致才补做。
-# 刚出屏保时 KPW4 的 state 会短暂停在 screenSaver；漏掉 outOfScreenSaver 会一直停在屏保只能长按重启
+# 刚出屏保时 KPW3 的 state 会短暂停在 screenSaver；漏掉 outOfScreenSaver 会一直停在屏保只能长按重启
 sleep_reconcile() {
     _sr_raw=$(sleep_raw_state)
     case "$_sr_raw" in
@@ -287,7 +287,7 @@ sleep_uptime() {
     case "$zsl_now" in ''|*[!0-9]*) zsl_now=$(date +%s) ;; esac
 }
 
-# /proc/stat CPU tick 合计：深度休眠时 CPU 停走无 tick 增长，避免把正常休眠误判成 powerd 卡死强制唤醒（KPW4 #55）
+# /proc/stat CPU tick 合计：深度休眠时 CPU 停走无 tick 增长，避免把正常休眠误判成 powerd 卡死强制唤醒（KPW3 #55）
 sleep_cpu_tick() {
     read -r zsl_c zsl_u zsl_n zsl_s zsl_i zsl_w zsl_q zsl_si zsl_st _ < /proc/stat 2>/dev/null
     case "$zsl_u$zsl_n$zsl_s$zsl_i$zsl_w$zsl_q$zsl_si" in ''|*[!0-9]*) zsl_tick=0 ;;
@@ -316,7 +316,7 @@ sleep_usb_recent() {
     sleep_uptime; [ $((zsl_now - zsl_ut)) -lt ${SLEEP_USB_GRACE_S:-60} ]
 }
 
-# KPW4 专用：屏保中轮询 state（深度休眠时内核停走零耗电），避免漏掉 outOfScreenSaver
+# KPW3 专用：屏保中轮询 state（深度休眠时内核停走零耗电），避免漏掉 outOfScreenSaver
 sleep_poll_saver() {
     zsp_i=0; zsp_to_n=0; zsp_unk_n=0; zsp_last=; zsp_act_t0=
     unset zsp_usb_s; sleep_usb_track; sleep_ncpu; zsp_ncpu=$zsl_ncpu
@@ -459,7 +459,7 @@ sleep_watch() {
                 sleep "${_zback:-2}"; _zback=$(( ${_zback:-2} * 2 )); [ "$_zback" -le 60 ] || _zback=60
             fi
             [ -f "$W/sleep.pid" ] || break
-            # 明确事件处理完后跳过即时核对，避免 KPW4 刚唤醒时 state 短暂停在 screenSaver 被误拉回屏保
+            # 明确事件处理完后跳过即时核对，避免 KPW3 刚唤醒时 state 短暂停在 screenSaver 被误拉回屏保
             if [ "$_zgot_ev" != 1 ] || [ "$_zwake" = 1 ]; then
                 sleep_reconcile
             fi

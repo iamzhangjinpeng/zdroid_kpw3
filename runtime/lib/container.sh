@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 容器构建、显示桥 (veradroid-epd)、触摸前端 (veradroid-input) 与 hostnet
+# ZDroid KPW3 — 容器构建、显示桥 (veradroid-epd)、触摸前端 (veradroid-input) 与 hostnet
 
 # --- 1. 显示桥准备与启动 ---
 display_prepare() {
     rm -rf "$X"
     mkdir -p "$X/ctl" "$X/home"
 
-    # KPW4 逻辑尺寸（90/270 时交换宽高）
+    # KPW3 逻辑尺寸（90/270 时交换宽高）
     case "${KFB_ROTATE:-0}" in
-        90|270) echo "$KPW4_H $KPW4_W Kindle Paperwhite 4" > "$X/info" ;;
-        *)      echo "$KPW4_W $KPW4_H Kindle Paperwhite 4" > "$X/info" ;;
+        90|270) echo "$KPW3_H $KPW3_W Kindle Paperwhite 3" > "$X/info" ;;
+        *)      echo "$KPW3_W $KPW3_H Kindle Paperwhite 3" > "$X/info" ;;
     esac
     echo "pw4" > "$X/model"
 
@@ -113,7 +113,7 @@ settings_publish() {
 
 display_start() {
     [ -x "$ZD/bin/veradroid-epd" ] || { t "display: veradroid-epd missing"; return 1; }
-    # KPW4 保持 fb0/rotate=0（与触摸坐标系对齐）
+    # KPW3 保持 fb0/rotate=0（与触摸坐标系对齐）
     if [ -r /sys/class/graphics/fb0/rotate ]; then
         _fr=$(cat /sys/class/graphics/fb0/rotate 2>/dev/null | tr -dc '0-9')
         [ ! -f "$W/fb0.rotate.orig" ] && [ -n "$_fr" ] && echo "$_fr" > "$W/fb0.rotate.orig"
@@ -123,7 +123,7 @@ display_start() {
     _rot=
     [ "${KFB_ROTATE:-0}" != 0 ] && _rot="--rotate ${KFB_ROTATE}"
     "$ZD/bin/veradroid-epd" run "$X/fb" "$X/epd.fifo" "$X/ctl" \
-        --w "$KPW4_W" --h "$KPW4_H" \
+        --w "$KPW3_W" --h "$KPW3_H" \
         --contrast "${KFB_CONTRAST:-1.35}" \
         --dither 0 \
         --flash "${KFB_FLASH:-10}" \
@@ -208,7 +208,7 @@ _input_sysname() {
 input_start() {
     _real=$(awk '/^N: Name=/ { m = ($0 ~ /cyttsp|goodix|fts_ts|touch|focal|elan/) }
         m && /^H: Handlers=/ { for (i = 1; i <= NF; i++) if (match($i, /event[0-9]+$/)) { print "/dev/input/" substr($i, RSTART); exit } }' /proc/bus/input/devices)
-    [ -n "$_real" ] || { t "input: no KPW4 touchscreen found"; return 1; }
+    [ -n "$_real" ] || { t "input: no KPW3 touchscreen found"; return 1; }
 
     chmod 666 /dev/uinput /dev/input/uinput 2>/dev/null || true
     gestures_write
@@ -219,7 +219,7 @@ input_start() {
     [ "${KFB_ROTATE:-0}" != 0 ] && _rot="--rotate ${KFB_ROTATE}"
 
     "$ZD/bin/veradroid-input" "$_real" "$W/input.log" "$ZD/runtime/zdroid-action.sh" \
-        --w "$KPW4_W" --h "$KPW4_H" \
+        --w "$KPW3_W" --h "$KPW3_H" \
         --edge 120 --window "${G_WINDOW:-0}" --edge-hold 260 --edge-swipe 80 \
         --edge-back "${G_EDGE_BACK:-0}" --corner-ms 2000 \
         --flag "$W/nogestures" --inject "$W/inject" --gconf "$W/gestures" \
@@ -275,7 +275,7 @@ input_stop() {
     rm -f "$W/input.pid"
 }
 
-# --- 3. hostnet（KPW4 无 tun，共用 Kindle Wi-Fi）---
+# --- 3. hostnet（KPW3 无 tun，共用 Kindle Wi-Fi）---
 hostnet_write() {
     _dev=$(ip route 2>/dev/null | awk '$1 == "default" { for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
     _gw=$(ip route 2>/dev/null | awk '$1 == "default" { for (i = 1; i < NF; i++) if ($i == "via") { print $(i + 1); exit } }')
@@ -427,7 +427,7 @@ container_run_in_ns() {
             && mount -o remount,ro,bind "$R/$ALARMFIX_LIB" 2>/dev/null || true
     fi
 
-    # vdnocap 剥离 healthd 唤醒锁权限（保住 KPW4 真深度休眠续航）
+    # vdnocap 剥离 healthd 唤醒锁权限（保住 KPW3 真深度休眠续航）
     if [ -f "$ZD/bin/vdnocap" ] && [ -f "$R/sbin/healthd" ] && [ ! -L "$R/sbin/healthd" ]; then
         mkdir -p "$R/dev/vdlib"
         cp "$ZD/bin/vdnocap" "$R/dev/vdlib/vdnocap" && chmod 755 "$R/dev/vdlib/vdnocap" \

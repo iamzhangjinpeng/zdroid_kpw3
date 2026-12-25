@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 容器内 /system/bin/dex2oat 包装脚本
+# ZDroid KPW3 — 容器内 /system/bin/dex2oat 包装脚本
 # 1. 拦截应用对 /data 或 /storage 动态插件发起的编译（降级为 verify-at-runtime）。
 # 2. 拦截 Android BackgroundDexOptService 在后台私自对已装 App 重编译（避免和微信读书抢内存或中断损坏 base.odex）：
 #    只有宿主主动设置 /dev/kfb/aot.allow 时才放行对 /data/app 的编译。

@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 微信读书专用热点 AOT 编译器（speed-profile）
+# ZDroid KPW3 — 微信读书专用热点 AOT 编译器（speed-profile）
 # 用法：
 #   sh zdroid-aot.sh status    查看当前 OAT 编译级别与 profile 大小
 #   sh zdroid-aot.sh compile   强制执行 speed-profile 热点编译（带 -f，适合首次升级或手动重编）

@@ -1,12 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 本机性能与健康一键诊断工具（在 KPW4 上运行）
+# ZDroid KPW3 — 本机性能与健康一键诊断工具（在 KPW3 上运行）
 # 用法：
-#   sh diag-kpw4.sh          在终端打印精简全景概览
-#   sh diag-kpw4.sh --dump   导出完整诊断报告到 /mnt/base-us/zdroid-kpw4/logs/diag-<时间>.txt（USB 可直看）
-ZD=${ZD:-/mnt/base-us/zdroid-kpw4}
-SYS=/mnt/base-us/system/zdroid-kpw4
-W=/dev/shm/zdroid-kpw4
+#   sh diag-kpw3.sh          在终端打印精简全景概览
+#   sh diag-kpw3.sh --dump   导出完整诊断报告到 /mnt/base-us/zdroid-kpw3/logs/diag-<时间>.txt（USB 可直看）
+ZD=${ZD:-/mnt/base-us/zdroid-kpw3}
+SYS=/mnt/base-us/system/zdroid-kpw3
+W=/dev/shm/zdroid-kpw3
 PKG=com.tencent.weread.eink
 if [ -f "$ZD/runtime/lib/core.sh" ]; then
     . "$ZD/runtime/lib/core.sh"
@@ -28,7 +28,7 @@ dump_file() { # title path lines
 }
 
 run_overview() {
-    echo "================ ZDroid KPW4 Diagnostics ================"
+    echo "================ ZDroid KPW3 Diagnostics ================"
     echo "Date:   $(date '+%F %T')"
     echo "Kernel: $(uname -r) | $(uname -v)"
     echo "Uptime: $(cat /proc/uptime 2>/dev/null)"
@@ -117,7 +117,7 @@ trap 'diag_cleanup; exit 130' INT
 trap 'diag_cleanup; exit 143' TERM HUP
 trap diag_cleanup EXIT
 
-if ! grep -q " $SYS " /proc/mounts 2>/dev/null && [ -f /mnt/base-us/zdroid-kpw4-sys.img ]; then
+if ! grep -q " $SYS " /proc/mounts 2>/dev/null && [ -f /mnt/base-us/zdroid-kpw3-sys.img ]; then
     # Kindle 界面还在用这块 eMMC。vdloop Mode 2 会绕过 vfat 直写分区，曾把 cvm 打崩并白屏。
     ZD_VDLOOP_SKIP=1
     export ZD_VDLOOP_SKIP
@@ -146,7 +146,7 @@ fi
     dump_file "10. Host install.log" "$ZD/logs/install.log" 80
     dump_file "11. Host fsck.log" "$ZD/logs/fsck.log" 40
     dump_file "12. Host last-run.log" "$ZD/logs/last-run.log" 100
-    dump_file "13. Stop log" "/tmp/zdroid-kpw4-stop.log" 60
+    dump_file "13. Stop log" "/tmp/zdroid-kpw3-stop.log" 60
     dump_file "13b. Saved stop log" "$ZD/logs/stop.log" 60
     dump_file "13c. Last exit UI snapshot" "$ZD/logs/last-exit-ui.log" 350
     # 运行中优先读 tmpfs；Stop 后看 last-run 里的 touchtrace 段
@@ -154,7 +154,7 @@ fi
     dump_file "15. EPD bridge log" "$W/epd.log" 80
     dump_file "16. Input log" "$W/input.log" 60
     dump_file "17. Input stderr" "$W/input.err" 40
-    dump_file "18. Actions log" "/dev/shm/zdroid-kpw4-actions.log" 60
+    dump_file "18. Actions log" "/dev/shm/zdroid-kpw3-actions.log" 60
     dump_file "19. vdmemd log" "$W/vdmemd.log" 60
     dump_file "20. vdkaf log" "$W/vdkaf.log" 40
     dump_file "21. shutw log" "$W/shutw.log" 40

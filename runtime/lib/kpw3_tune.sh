@@ -75,7 +75,7 @@ _zram_pick_algo() {
     done
 }
 
-kpw4_mem_on() {
+kpw3_mem_on() {
     # 4.1.15 512MB 必须开 overcommit_memory=1，否则 zygote fork / ART mmap 被拒
     _vm_save_set overcommit_memory 1
     _vm_save_set page-cluster 0
@@ -179,7 +179,7 @@ kpw4_mem_on() {
     done
 }
 
-kpw4_mem_restore() {
+kpw3_mem_restore() {
     _sf="$SYS/vdswap.img"
     grep -q "^$_sf " /proc/swaps 2>/dev/null && swapoff "$_sf" 2>/dev/null || true
     for _k in overcommit_memory page-cluster swappiness vfs_cache_pressure dirty_background_ratio dirty_ratio min_free_kbytes; do
@@ -207,7 +207,7 @@ kpw4_mem_restore() {
 # 主缺页读回，单核被 I/O 堵住数秒。
 # 策略：after_boot ready（$W/ui.ready）之前绝不 drop（进书期猛清会卡启动）；ready 后前 60s 可用
 # 较短间隔清冗余，再拉长到阅读间隔；触摸后 CACHE_DEDUP_IDLE_S 秒内跳过 drop。
-kpw4_dedup_start() {
+kpw3_dedup_start() {
     [ -x "$ZD/bin/vdloopdio" ] && [ -f "$SYSTEM_IMG" ] || return 0
     alive "$W/dedup.pid" && return 0
 
@@ -228,7 +228,7 @@ kpw4_dedup_start() {
     rm -f "$W/dedup.dio_skip" 2>/dev/null || true
 
     _d=$(awk '$2 == "/mnt/base-us" {print $1}' /proc/mounts | tail -n 1)
-    # 兼容 KPW4 的 /dev/loop/0 与 /dev/loop0 两种设备名格式
+    # 兼容 KPW3 的 /dev/loop/0 与 /dev/loop0 两种设备名格式
     _n=$(printf '%s' "${_d##*/}" | sed 's/^loop//')
     _bk=
     case "$_d" in /dev/loop*)
@@ -305,25 +305,25 @@ kpw4_dedup_start() {
     t "mem: loop cache dedup started ($SYSTEM_IMG${_bk:+ + $_bk}, boot ${_boot_s}s / read ${_read_s}s, idle-skip ${_idle_s}s, wait-ui.ready)"
 }
 
-kpw4_dedup_stop() {
+kpw3_dedup_stop() {
     alive "$W/dedup.pid" && kill "$(cat "$W/dedup.pid")" 2>/dev/null || true
     rm -f "$W/dedup.pid"
 }
 
 # --- 4. CPU 调频调优（启动期 performance，运行期优化 ondemand/interactive）---
-kpw4_cpu_set() {
+kpw3_cpu_set() {
     _g=/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
     [ -w "$_g" ] || return 0
     [ -f "$W/cpu_gov.orig" ] || cat "$_g" > "$W/cpu_gov.orig" 2>/dev/null || true
     echo "$1" > "$_g" 2>/dev/null || true
 }
-kpw4_cpu_restore() {
+kpw3_cpu_restore() {
     _g=/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
     [ -f "$W/cpu_gov.orig" ] && [ -w "$_g" ] && cat "$W/cpu_gov.orig" > "$_g" 2>/dev/null || true
     rm -f "$W/cpu_gov.orig"
 }
-# 单核 CFS 调度切片（对齐上游 Mini 0.4.60 cfs_tune_on；KPW4 单核 A9）：首次修改前保存原值，停止时恢复
-kpw4_cfs_tune_on() {
+# 单核 CFS 调度切片（对齐上游 Mini 0.4.60 cfs_tune_on；KPW3 单核 A9）：首次修改前保存原值，停止时恢复
+kpw3_cfs_tune_on() {
     [ "${CFS_TUNE:-1}" = 1 ] || return 0
     [ "$(grep -c '^processor' /proc/cpuinfo 2>/dev/null || echo 1)" -le 1 ] 2>/dev/null || return 0
     _cfs_ok=0; _cfs_log=
@@ -341,7 +341,7 @@ kpw4_cfs_tune_on() {
     done
     [ -f "$W/cfs.logged" ] || { : > "$W/cfs.logged" 2>/dev/null; t "cfs: single-core slice${_cfs_log:- (unavailable)}"; }
 }
-kpw4_cfs_tune_restore() {
+kpw3_cfs_tune_restore() {
     for _cfs_k in sched_latency_ns sched_min_granularity_ns sched_wakeup_granularity_ns; do
         [ -f "$W/cfs.$_cfs_k.orig" ] || continue
         read -r _cfs_v < "$W/cfs.$_cfs_k.orig" 2>/dev/null
@@ -350,8 +350,8 @@ kpw4_cfs_tune_restore() {
     done
     rm -f "$W/cfs.logged"
 }
-kpw4_cpu_tune_on() {
-    kpw4_cfs_tune_on
+kpw3_cpu_tune_on() {
+    kpw3_cfs_tune_on
     _g=/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
     [ -r "$_g" ] || return 0
     read -r _gov < "$_g" 2>/dev/null || return 0
@@ -373,14 +373,14 @@ kpw4_cpu_tune_on() {
         echo "$_v" > "$_f" 2>/dev/null || true
     done
 }
-kpw4_cpu_tune_restore() {
-    kpw4_cfs_tune_restore
+kpw3_cpu_tune_restore() {
+    kpw3_cfs_tune_restore
     [ -f "$W/cpu_tune.orig" ] || return 0
     while read -r _f _v; do [ -w "$_f" ] && echo "$_v" > "$_f" 2>/dev/null || true; done < "$W/cpu_tune.orig"
     rm -f "$W/cpu_tune.orig"
 }
 
-# --- 5. KPW4 专属 build.prop & init.kindle.rc 精简 ---
+# --- 5. KPW3 专属 build.prop & init.kindle.rc 精简 ---
 _bp_set() { # file key val
     [ -f "$1" ] && grep -qxF "$2=$3" "$1" 2>/dev/null && return 0
     if grep -q "^$2=" "$1" 2>/dev/null; then
@@ -390,16 +390,16 @@ _bp_set() { # file key val
     fi
 }
 
-kpw4_android_props() {
+kpw3_android_props() {
     _f="$R/system/build.prop"
     [ -f "$_f" ] || return 0
 
-    # KPW4 身份、300 ppi 与时区（同步写 build.prop 与 /data/property，首启即生效且无需开机后再 setprop）
+    # KPW3 身份、300 ppi 与时区（同步写 build.prop 与 /data/property，首启即生效且无需开机后再 setprop）
     _tz=${TZ_OVERRIDE:-Asia/Shanghai}
-    _bp_set "$_f" ro.product.model "Kindle Paperwhite 4"
+    _bp_set "$_f" ro.product.model "Kindle Paperwhite 3"
     _bp_set "$_f" ro.product.brand "Kindle"
     _bp_set "$_f" ro.product.manufacturer "Amazon"
-    _bp_set "$_f" ro.sf.lcd_density "$KPW4_DPI"
+    _bp_set "$_f" ro.sf.lcd_density "$KPW3_DPI"
     _bp_set "$_f" persist.sys.timezone "$_tz"
     if [ -d "$SYS/data/property" ] && [ "$(cat "$SYS/data/property/persist.sys.timezone" 2>/dev/null)" != "$_tz" ]; then
         printf '%s' "$_tz" > "$SYS/data/property/persist.sys.timezone" 2>/dev/null \
@@ -435,7 +435,7 @@ kpw4_android_props() {
     _bp_set "$_f" ro.config.max_starting_bg 2
     _bp_set "$_f" ro.sys.fw.bg_apps_limit 2
 
-    # KPW4 300ppi (1072x1448) HWUI 缓存：避免按 256MB 标准砍太小导致 2.1.2 翻页/弹窗反复重绘字体纹理
+    # KPW3 300ppi (1072x1448) HWUI 缓存：避免按 256MB 标准砍太小导致 2.1.2 翻页/弹窗反复重绘字体纹理
     _bp_set "$_f" debug.hwui.render_dirty_regions false
     _bp_set "$_f" ro.hwui.texture_cache_size 24
     _bp_set "$_f" ro.hwui.layer_cache_size 16
@@ -510,7 +510,7 @@ RC
 }
 
 # --- 6. 用户态 lmkd 阈值下发（4.1.15 无内核 LMK，用 vdlmk 覆盖大屏手机默认表）---
-kpw4_lmkd_tune() {
+kpw3_lmkd_tune() {
     [ -x "$ZD/bin/vdlmk" ] || return 0
     # 只用 _lmk_pid。本函数由看门狗同壳调用，不能写 _wd_pid 或 _p。
     _lmk_pid=$(cat "$W/pid" 2>/dev/null)

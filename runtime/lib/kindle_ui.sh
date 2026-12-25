@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — Kindle 原生 UI 接管与安全恢复（支持 freeze 秒切 / stop 腾内存双模式）
+# ZDroid KPW3 — Kindle 原生 UI 接管与安全恢复（支持 freeze 秒切 / stop 腾内存双模式）
 
 FWD=$W/fw
 FW_BASE="mtp stored webreader kfxreader kfxview todo tmd rcm archive scanner stackdumpd"

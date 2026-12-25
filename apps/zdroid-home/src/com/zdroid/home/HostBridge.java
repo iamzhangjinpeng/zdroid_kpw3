@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Lightweight host IPC bridge over /dev/kfb (bind-mounted from host /dev/shm/zdroid-kpw4/kfb).
+ * Lightweight host IPC bridge over /dev/kfb (bind-mounted from host /dev/shm/zdroid-kpw3/kfb).
  * Zero external dependencies; FIFO writes use O_NONBLOCK to prevent permanent kernel deadlocks.
  */
 public final class HostBridge {

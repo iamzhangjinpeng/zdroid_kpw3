@@ -1,33 +1,33 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 100% 独立离线安装与升级脚本（直接使用本仓库提取的 assets/，不再需要外部官方包）
+# ZDroid KPW3 — 100% 独立离线安装与升级脚本（直接使用本仓库提取的 assets/，不再需要外部官方包）
 #
 # 准备工作（电脑 USB 挂载 Kindle 后一条命令完成）：
-#   sh tools/deploy-kpw4.sh --stage-usb /Volumes/Kindle
+#   sh tools/deploy-kpw3.sh --stage-usb /Volumes/Kindle
 #   # 并把微信读书墨水屏版 APK（weread_1.9.7.apk 或 weread_2.1.2.apk）放入 Kindle 的 zdroid-apks/
 #
-# 运行方式（弹出 USB 后，KPW4 通过 SSH 执行）：
-#   sh /mnt/us/zdroid-kpw4-src/installer/install-kpw4.sh
+# 运行方式（弹出 USB 后，KPW3 通过 SSH 执行）：
+#   sh /mnt/us/zdroid-kpw3-src/installer/install-kpw3.sh
 #   # 可选指定 ext4 镜像大小（默认 1536 MB）：
-#   IMG_MB=1536 sh /mnt/us/zdroid-kpw4-src/installer/install-kpw4.sh
+#   IMG_MB=1536 sh /mnt/us/zdroid-kpw3-src/installer/install-kpw3.sh
 {
 set -u
 PATH=/usr/bin:/bin:/usr/sbin:/sbin:$PATH
 export PATH
 
-ZD=/mnt/base-us/zdroid-kpw4
-SYS=/mnt/base-us/system/zdroid-kpw4
-SYSTEM_IMG=/mnt/base-us/zdroid-kpw4-sys.img
+ZD=/mnt/base-us/zdroid-kpw3
+SYS=/mnt/base-us/system/zdroid-kpw3
+SYSTEM_IMG=/mnt/base-us/zdroid-kpw3-sys.img
 DOC=/mnt/us/documents
 IMG_MB=${IMG_MB:-1536}
 
 SRC_DIR=$(cd "$(dirname "$0")/.." && pwd)
 ASSETS_DIR="$SRC_DIR/assets"
-ROOTFS_TAR="$ASSETS_DIR/rootfs/kpw4-rootfs.tar.gz"
-INST_LOG=/tmp/zdroid-kpw4-install.log
+ROOTFS_TAR="$ASSETS_DIR/rootfs/kpw3-rootfs.tar.gz"
+INST_LOG=/tmp/zdroid-kpw3-install.log
 
 # 原子并发锁必须在清空日志与复制 fbink 之前获取，防止双击破坏进行中的安装
-LOCK=/tmp/zdroid-kpw4-install.lock
+LOCK=/tmp/zdroid-kpw3-install.lock
 if ! mkdir "$LOCK" 2>/dev/null; then
     _li=0
     while [ "$_li" -lt 5 ]; do
@@ -79,7 +79,7 @@ $2}" 2>/dev/null && return 0
 }
 
 die() {
-    say "安装失败：$1" "${2:-请插 USB 查看 zdroid-kpw4/logs/install.log}"
+    say "安装失败：$1" "${2:-请插 USB 查看 zdroid-kpw3/logs/install.log}"
     sleep 10
     exit 1
 }
@@ -109,7 +109,7 @@ trap 'cleanup; exit 130' INT
 trap 'cleanup; exit 143' TERM HUP
 trap cleanup EXIT
 
-say "ZDroid KPW4 离线安装" "纯本地 assets/，无需联网"
+say "ZDroid KPW3 离线安装" "纯本地 assets/，无需联网"
 
 # 1. 基础环境与本地 assets 完整性校验
 KREL=$(uname -r)
@@ -117,12 +117,12 @@ KV=$(uname -v)
 say "Kernel: $KREL | $KV"
 case "$KREL" in
     4.1.*) ;;
-    *) say "WARNING: expected KPW4 4.1.x kernel, got $KREL" ;;
+    *) say "WARNING: expected KPW3 4.1.x kernel, got $KREL" ;;
 esac
 
-[ -d "$ASSETS_DIR/bin" ]  || die "Missing $ASSETS_DIR/bin"  "Run deploy-kpw4.sh --stage-usb first"
-[ -d "$ASSETS_DIR/kmod" ] || die "Missing $ASSETS_DIR/kmod" "Run deploy-kpw4.sh --stage-usb first"
-[ -f "$ROOTFS_TAR" ]      || die "Missing $ROOTFS_TAR"      "Run deploy-kpw4.sh --stage-usb first"
+[ -d "$ASSETS_DIR/bin" ]  || die "Missing $ASSETS_DIR/bin"  "Run deploy-kpw3.sh --stage-usb first"
+[ -d "$ASSETS_DIR/kmod" ] || die "Missing $ASSETS_DIR/kmod" "Run deploy-kpw3.sh --stage-usb first"
+[ -f "$ROOTFS_TAR" ]      || die "Missing $ROOTFS_TAR"      "Run deploy-kpw3.sh --stage-usb first"
 
 # 2. 严格校验本机 KPW4 4.1.15 binder.ko uname-v 精确匹配
 say "Checking KPW4 4.1.15 binder.ko..." "$KREL"
@@ -139,7 +139,7 @@ for _uf in "$ASSETS_DIR/kmod/$KREL"/pw4-*/uname-v; do
     [ "$_kmod_ok" = 1 ] && break
 done
 if [ "$_kmod_ok" != 1 ]; then
-    die "No matching KPW4 binder.ko for this firmware" "uname-v: $KV"
+    die "No matching KPW3 binder.ko for this firmware" "uname-v: $KV"
 fi
 
 # 3. 先确保 /mnt/base-us 可执行，再停掉可能仍在运行的旧容器
@@ -152,15 +152,15 @@ if [ -f "$ZD/runtime/zdroid-stop.sh" ]; then
     ZD="$ZD" sh "$ZD/runtime/zdroid-stop.sh" >/dev/null 2>&1 || true
 fi
 
-# 4. 安装本仓库提取的 KPW4 专属 bin/、kmod/ 与运行时脚本（vfat 上使用 cp -rf 避免 cp -a 报 EPERM）
-say "Installing KPW4 bin, kmod & runtime..."
+# 4. 安装本仓库提取的 KPW3 专属 bin/、kmod/ 与运行时脚本（vfat 上使用 cp -rf 避免 cp -a 报 EPERM）
+say "Installing KPW3 bin, kmod & runtime..."
 mkdir -p "$ZD/bin" "$ZD/kmod" "$ZD/config" "$ZD/runtime/lib" "$ZD/entries" "$ZD/logs" "$ZD/screensaver" "$ZD/tools"
 
 cp -rf "$ASSETS_DIR/bin/." "$ZD/bin/" || die "Failed to copy assets/bin"
 cp -rf "$ASSETS_DIR/kmod/." "$ZD/kmod/" || die "Failed to copy assets/kmod"
 # 底座包里的 veradroid-epd 是上游旧文件。本仓库的先画页、再等 600ms 全刷在 prebuilt 里，有就盖上去。
-if [ -f "$SRC_DIR/prebuilt/kpw4/veradroid-epd" ]; then
-    cp -f "$SRC_DIR/prebuilt/kpw4/veradroid-epd" "$ZD/bin/veradroid-epd" || die "Failed to copy prebuilt veradroid-epd"
+if [ -f "$SRC_DIR/prebuilt/kpw3/veradroid-epd" ]; then
+    cp -f "$SRC_DIR/prebuilt/kpw3/veradroid-epd" "$ZD/bin/veradroid-epd" || die "Failed to copy prebuilt veradroid-epd"
     say "Installed prebuilt veradroid-epd"
 fi
 chmod 755 "$ZD/bin/"* 2>/dev/null || true
@@ -168,7 +168,7 @@ chmod 644 "$ZD/bin/hwcomposer.kindle.so" "$ZD/bin/libvdshim.so" 2>/dev/null || t
 
 cp -rf "$SRC_DIR/runtime/." "$ZD/runtime/" || die "Failed to copy runtime/"
 cp -rf "$SRC_DIR/entries/." "$ZD/entries/" || die "Failed to copy entries/"
-[ -f "$SRC_DIR/tools/diag-kpw4.sh" ] && cp -f "$SRC_DIR/tools/diag-kpw4.sh" "$ZD/tools/"
+[ -f "$SRC_DIR/tools/diag-kpw3.sh" ] && cp -f "$SRC_DIR/tools/diag-kpw3.sh" "$ZD/tools/"
 [ -f "$SRC_DIR/LICENSE" ] && cp -f "$SRC_DIR/LICENSE" "$ZD/"
 [ -f "$ZD/config/zdroid.conf" ] && cp -f "$ZD/config/zdroid.conf" "$ZD/config/zdroid.conf.bak" 2>/dev/null || true
 cp -f "$SRC_DIR/config/zdroid.conf" "$ZD/config/zdroid.conf" || die "Failed to copy zdroid.conf"
@@ -205,7 +205,7 @@ else
     say "Reusing existing $SYSTEM_IMG (user data preserved)"
 fi
 
-# 6. 挂载系统盘并解压 KPW4 专属 AOSP 7.1.1 rootfs（ro.vd.oec=2，保留 $SYS/data 与 user.conf；安装期固定走标准 loop）
+# 6. 挂载系统盘并解压 KPW3 专属 AOSP 7.1.1 rootfs（ro.vd.oec=2，保留 $SYS/data 与 user.conf；安装期固定走标准 loop）
 _inst_fbink=$FBINK
 LOOP_KMOD=0
 export LOOP_KMOD
@@ -214,7 +214,7 @@ export LOOP_KMOD
 storage_mount || die "Failed to mount $SYSTEM_IMG"
 _mounted=1
 
-say "Extracting KPW4 AOSP rootfs..." "Please wait 1-2 minutes"
+say "Extracting KPW3 AOSP rootfs..." "Please wait 1-2 minutes"
 rm -rf "$SYS/rootfs.new" "$SYS/rootfs.old" "$SYS/data/dalvik-cache"/* 2>/dev/null || true
 mkdir -p "$SYS/rootfs.new" "$SYS/data" "$SYS/preinstall"
 nice -n 19 tar -xzf "$ROOTFS_TAR" -C "$SYS/rootfs.new" \
@@ -258,7 +258,7 @@ sync 2>/dev/null || true
 storage_umount
 _mounted=0
 
-say "ZDroid KPW4 安装完成！" "请返回书架点击 ZDroid-WeRead.sh 启动微信读书"
+say "ZDroid KPW3 安装完成！" "请返回书架点击 ZDroid-WeRead.sh 启动微信读书"
 sleep 5
 exit 0
 }

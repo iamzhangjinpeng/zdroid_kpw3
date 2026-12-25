@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 微信读书 (1.9.7 / 2.1.2) 专属优化、瘦身、保活与自动安装
+# ZDroid KPW3 — 微信读书 (1.9.7 / 2.1.2) 专属优化、瘦身、保活与自动安装
 
 WEREAD_TMPFS_SPECS="files/xlog:8m files/tlog:2m files/bugly:2m files/beacon:2m files/mars:2m code_cache:2m"
 
@@ -253,7 +253,7 @@ weread_after_boot() {
         [ -n "$_boot_pid" ] && [ "$_boot_pid" = "$_p0" ] && kill -0 "$_boot_pid" 2>/dev/null || return 0
         [ "$(adb_sh_t 10 'getprop sys.boot_completed' 2>/dev/null | tr -d '\r\n')" = 1 ] && break
         _now=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
-        [ $((_now - _t0)) -ge 600 ] && { t "after_boot: timeout waiting for boot_completed"; kpw4_cpu_restore; return 0; }
+        [ $((_now - _t0)) -ge 600 ] && { t "after_boot: timeout waiting for boot_completed"; kpw3_cpu_restore; return 0; }
         sleep 2
     done
 
@@ -295,7 +295,7 @@ weread_after_boot() {
     chmod 644 "$SYS/data/local/tmp/webview-command-line"
 
     # 每次开机不持久的系统调优（纯原生 C 命令，不启 settings/am JVM，省 8–10 秒开机时间）
-    kpw4_lmkd_tune
+    kpw3_lmkd_tune
     adb_sh_t 15 "service call activity 51 i32 ${PROC_LIMIT:-2}; service call trust 5; setprop pm.dexopt.install verify-at-runtime; setprop pm.dexopt.bg-dexopt verify-at-runtime" >/dev/null 2>&1 || true
 
     # 检查并安装预置/拖入的微信读书 APK，并确保 $X/home 归属 ZDroidHome
@@ -428,8 +428,8 @@ weread_after_boot() {
             adb_sh_t 15 'am start -n com.zdroid.home/.HomeActivity' >/dev/null 2>&1 || true
             rm -f "$W/splash.on" "$X/ctl/sleep"
             epd_send FULL || true
-            kpw4_cpu_restore
-            kpw4_cpu_tune_on
+            kpw3_cpu_restore
+            kpw3_cpu_tune_on
             : > "$W/ui.ready" 2>/dev/null || true
             t "after_boot: ready (home)"
             return 0
@@ -454,8 +454,8 @@ weread_after_boot() {
             _si=$((_si + 1))
         done
         if [ ! -f "$W/frozen" ]; then
-            kpw4_cpu_restore
-            kpw4_cpu_tune_on
+            kpw3_cpu_restore
+            kpw3_cpu_tune_on
             [ ! -f "$W/saver_frozen" ] && weread_protect
             t "after_boot: settled (cpu restored)"
         fi
@@ -465,8 +465,8 @@ weread_after_boot() {
         adb_sh_t 15 'am start -n com.zdroid.home/.HomeActivity' >/dev/null 2>&1 || true
         rm -f "$W/splash.on" "$X/ctl/sleep"
         epd_send FULL || true
-        kpw4_cpu_restore
-        kpw4_cpu_tune_on
+        kpw3_cpu_restore
+        kpw3_cpu_tune_on
     fi
     : > "$W/ui.ready" 2>/dev/null || true
     t "after_boot: ready"

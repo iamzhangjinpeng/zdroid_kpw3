@@ -128,8 +128,8 @@
  *
  * Build (armhf, static):
  *     arm-linux-gnueabihf-gcc -O2 -static -pthread -march=armv7-a -mfpu=neon -I FBInk epd.c FBInk/Release/libfbink.a -lm -o veradroid-epd
- *     (-mfpu=neon turns on the NEON gray conversion. The KPW4 binary uses that path;
- *      tools/cross/build-epd-kpw4.sh passes -mfpu=neon.)
+ *     (-mfpu=neon turns on the NEON gray conversion. The KPW3 binary uses that path;
+ *      tools/cross/build-epd-kpw3.sh passes -mfpu=neon.)
  */
 #define _GNU_SOURCE
 #include <errno.h>
@@ -339,7 +339,7 @@ static long long last_big_ms = -100000;
    queue one full flash after page_flash_wait_ms. That wait is for the partial waveform to finish on the panel,
    not for the reader to finish the page. A newer page is drawn immediately and the flash moves onto it. */
 static int flash_quiet_ms = 180, flash_max_ms = 1200;
-static int page_flash_wait_ms = 600;   /* KPW4 partial page turn often outlasts the 180 ms still-window */
+static int page_flash_wait_ms = 600;   /* KPW3 partial page turn often outlasts the 180 ms still-window */
 static int page_flash_due = 0;
 static long long flash_t0 = 0;           /* when the flip that reached the count began */
 /* Adaptive settle (SETTLE2 <ms>, --settle-first): the settle merging used to wait settle_ms (KFB_SETTLE, 40..120) for
@@ -595,7 +595,7 @@ static int edge_strip(int x0, int y0, int x1, int y1)
 static long long hint_until;
 static long long noflip_until = 0;   /* NOFLIP <ms>: VeraIME's keyboard is coming up */
 static long long now_ms(void);
-/* QQ 群 #141 (KPW4, 微信读书段评): scrolling the paragraph comments up / down played the left / right page-turn animation.
+/* QQ 群 #141 (KPW3, 微信读书段评): scrolling the paragraph comments up / down played the left / right page-turn animation.
    Only real page turns animate: a horizontal swipe or a side tap (DIR 2 / 3 / 12 / 13). A vertical swipe (DIR 0 / 1) or a
    drag that ended without a horizontal direction (SCROLL 1 with no DIR after it: slow drags of more than 800 ms send no
    DIR) blocks the page-turn animation for the changes that follow it, until the next horizontal turn or VSWIPE_BLOCK_MS. */

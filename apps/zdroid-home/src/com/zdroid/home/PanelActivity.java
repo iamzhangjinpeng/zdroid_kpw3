@@ -28,7 +28,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Minimal high-contrast top floating control panel for KPW4 e-ink.
+ * Minimal high-contrast top floating control panel for KPW3 e-ink.
  * - Pure black/white segmented frontlight bar (zero anti-aliased drag smear, step 1)
  * - mLastLightEditMs guard prevents async status reads from snapping brightness back
  * - Blank-by-default crisp footer prevents overlapping text ghosting on DU updates

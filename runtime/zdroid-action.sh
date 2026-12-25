@@ -1,12 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 手势动作分发（由 veradroid-input 回调）
+# ZDroid KPW3 — 手势动作分发（由 veradroid-input 回调）
 # 支持动作：panel / clear / invert / light (+|-) / tl / tr / bl / br / poke
 ZD=${ZD:-$(cd "$(dirname "$0")/.." && pwd)}
-W=/dev/shm/zdroid-kpw4
+W=/dev/shm/zdroid-kpw3
 X=$W/kfb
-SYS=/mnt/base-us/system/zdroid-kpw4
-AL=/dev/shm/zdroid-kpw4-actions.log
+SYS=/mnt/base-us/system/zdroid-kpw3
+AL=/dev/shm/zdroid-kpw3-actions.log
 
 # poke：veradroid-input 在触摸抬手时回调。快速刷新 lastinput；D-Bus 重置屏保节流到 90s 一次并延迟 2s 后台执行，避开单核翻页渲染窗口
 if [ "$1" = poke ]; then

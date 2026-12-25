@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 从上游离线发布包提取本机 KPW4 专属底座资产（bin / kmod / rootfs）并校验 SHA-256
+# ZDroid KPW3 — 从上游离线发布包提取本机 KPW3 专属底座资产（bin / kmod / rootfs）并校验 SHA-256
 #
 # 这些上游预编译二进制与 124MB rootfs 镜像不提交到 Git 仓库，仅保存在本地 assets/ 目录中。
 #
@@ -96,7 +96,7 @@ trap 'rm -rf "$TMP"; exit 143' TERM HUP
 
 if [ -n "$MINI_TAR" ]; then
     [ -f "$MINI_TAR" ] || { echo "[assets] file not found: $MINI_TAR"; exit 1; }
-    echo "[assets] extracting KPW4 bin/ and kmod/ from $MINI_TAR ..."
+    echo "[assets] extracting KPW3 bin/ and kmod/ from $MINI_TAR ..."
     mkdir -p "$TMP/mini" "$ASSETS/bin" "$ASSETS/kmod/4.1.15-lab126" "$ASSETS/kmod/extra/4.1.15-lab126"
     tar -xzf "$MINI_TAR" -C "$TMP/mini"
 
@@ -128,12 +128,12 @@ if [ -n "$MINI_TAR" ]; then
             cp -R "$_d" "$ASSETS/kmod/extra/4.1.15-lab126/"
         done
     fi
-    echo "[assets] extracted bin/ and KPW4 kmod/."
+    echo "[assets] extracted bin/ and KPW3 kmod/."
 fi
 
 if [ -n "$LEGACY_ARC" ]; then
     [ -f "$LEGACY_ARC" ] || { echo "[assets] file not found: $LEGACY_ARC"; exit 1; }
-    echo "[assets] extracting KPW4 rootfs from $LEGACY_ARC ..."
+    echo "[assets] extracting KPW3 rootfs from $LEGACY_ARC ..."
     mkdir -p "$TMP/legacy" "$ASSETS/rootfs"
     _ltar="$LEGACY_ARC"
     case "$LEGACY_ARC" in
@@ -146,14 +146,14 @@ if [ -n "$LEGACY_ARC" ]; then
     _rpath=$(tar -tzf "$_ltar" | grep -E '(^|/)rootfs\.tar\.gz$' | head -n 1 || true)
     if [ -n "$_rpath" ]; then
         tar -xzf "$_ltar" -C "$TMP/legacy" "$_rpath"
-        mv -f "$TMP/legacy/$_rpath" "$ASSETS/rootfs/kpw4-rootfs.tar.gz"
+        mv -f "$TMP/legacy/$_rpath" "$ASSETS/rootfs/kpw3-rootfs.tar.gz"
     else
         tar -xzf "$_ltar" -C "$TMP/legacy"
         _rdir=$(find "$TMP/legacy" -maxdepth 3 -type d -name rootfs | head -n 1)
         [ -n "$_rdir" ] || { echo "[assets] could not locate rootfs inside $_ltar"; exit 1; }
-        tar --format=ustar -czf "$ASSETS/rootfs/kpw4-rootfs.tar.gz" -C "$_rdir" .
+        tar --format=ustar -czf "$ASSETS/rootfs/kpw3-rootfs.tar.gz" -C "$_rdir" .
     fi
-    echo "[assets] prepared assets/rootfs/kpw4-rootfs.tar.gz."
+    echo "[assets] prepared assets/rootfs/kpw3-rootfs.tar.gz."
 fi
 
 verify_manifest

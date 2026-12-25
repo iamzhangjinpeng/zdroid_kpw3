@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 上游双仓库更新检查与差异筛选工具
+# ZDroid KPW3 — 上游双仓库更新检查与差异筛选工具
 # 用法：
-#   sh tools/check-upstream.sh          拉取 upstream-mini 与 upstream-full，展示新提交与 KPW4 重点变更
+#   sh tools/check-upstream.sh          拉取 upstream-mini 与 upstream-full，展示新提交与 KPW3 重点变更
 #   sh tools/check-upstream.sh --sync   检查完后将本地 upstream-mini / upstream-full 分支快进到最新
 #   sh tools/check-upstream.sh --offline 仅对比本地分支，不联网 fetch
 set -u
@@ -61,13 +61,13 @@ check_one() { # remote local_branch label filter_regex
     git log --oneline "$_br..$_rem/main" 2>/dev/null || git log --oneline -n 10 "$_rem/main"
 
     echo
-    echo "  --- KPW4-relevant changed files ---"
+    echo "  --- KPW3-relevant changed files ---"
     _files=$(git diff --name-only "$_br..$_rem/main" 2>/dev/null || true)
     _hits=$(printf '%s\n' "$_files" | grep -E "$_flt" || true)
     if [ -n "$_hits" ]; then
         printf '%s\n' "$_hits" | sed 's/^/    * /'
     else
-        echo "    (none matched KPW4 filter; total changed files: $(printf '%s\n' "$_files" | grep -c .))"
+        echo "    (none matched KPW3 filter; total changed files: $(printf '%s\n' "$_files" | grep -c .))"
     fi
 
     if [ "$DO_SYNC" = 1 ]; then

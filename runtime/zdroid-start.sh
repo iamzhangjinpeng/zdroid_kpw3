@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ZDroid KPW4 — 主启动入口（支持冷启动 / 冻结秒恢复 / --in-chroot / --exit）
+# ZDroid KPW3 — 主启动入口（支持冷启动 / 冻结秒恢复 / --in-chroot / --exit）
 # 整个脚本包在 { } 里，确保被覆盖更新时不会读到半截。
 {
 # 仅在宿主侧关闭从启动器/SSH 继承的多余 FD，防止漏进 zygote 导致开机失败。
@@ -20,7 +20,7 @@ ZD=${ZD:-$(cd "$(dirname "$0")/.." && pwd)}
 mkdir -p "$W" "$ZD/logs" 2>/dev/null || true
 
 load_runtime_libs() {
-    . "$ZD/runtime/lib/kpw4_tune.sh"
+    . "$ZD/runtime/lib/kpw3_tune.sh"
     . "$ZD/runtime/lib/kindle_ui.sh"
     . "$ZD/runtime/lib/container.sh"
     . "$ZD/runtime/lib/weread.sh"
@@ -63,7 +63,7 @@ fi
 if [ -z "${ZDROID_DETACHED:-}" ]; then
     echo 0 > /proc/$$/oom_score_adj 2>/dev/null || true
     zd_slog "launch requested pid=$$"
-    _sp0=$(cat /tmp/zdroid-kpw4-stop.pid 2>/dev/null)
+    _sp0=$(cat /tmp/zdroid-kpw3-stop.pid 2>/dev/null)
     _p0=$(cat "$W/pid" 2>/dev/null)
     if ! { [ -n "$_sp0" ] && kill -0 "$_sp0" 2>/dev/null; } \
        && [ ! -d "$W/starting" ] && [ ! -d "$W/thawing" ] \
@@ -91,7 +91,7 @@ if [ -z "${ZDROID_DETACHED:-}" ]; then
             if [ -f "$W/frozen" ]; then
                 zd_splash "正在恢复微信读书…" 38 1
             else
-                zd_splash "正在启动微信读书 (ZDroid KPW4)…" 36 1
+                zd_splash "正在启动微信读书 (ZDroid KPW3)…" 36 1
             fi
         fi
     fi
@@ -112,7 +112,7 @@ ZD_VDLOOP_TRACK=1
 export ZD_VDLOOP_TRACK
 
 # 若有正在进行的 stop，最多等 30 秒让它收尾
-_sp=$(cat /tmp/zdroid-kpw4-stop.pid 2>/dev/null)
+_sp=$(cat /tmp/zdroid-kpw3-stop.pid 2>/dev/null)
 if [ -n "$_sp" ] && kill -0 "$_sp" 2>/dev/null; then
     _wi=0
     while kill -0 "$_sp" 2>/dev/null && [ "$_wi" -lt 60 ]; do
@@ -133,8 +133,8 @@ fi
 if ( : >>"$LOG" ) 2>/dev/null; then
     exec >>"$LOG" 2>&1
 else
-    zd_slog "cannot write $LOG, falling back to /tmp/zdroid-kpw4-start.log"
-    exec >>/tmp/zdroid-kpw4-start.log 2>&1
+    zd_slog "cannot write $LOG, falling back to /tmp/zdroid-kpw3-start.log"
+    exec >>/tmp/zdroid-kpw3-start.log 2>&1
 fi
 
 zd_load_conf
@@ -163,7 +163,7 @@ start_helpers() {
     watchdog_loop &
     echo $! > "$W/watchdog.pid"
 
-    kpw4_dedup_start
+    kpw3_dedup_start
 
     # 轻量触摸时间线：默认关；落 /dev/shm，仅调试时 user.conf 设 TOUCHTRACE=1
     rm -f "$W/touchtrace.on" "$W/ui.ready" 2>/dev/null || true
@@ -261,7 +261,7 @@ if [ -n "$P" ] && kill -0 "$P" 2>/dev/null && [ ! -d "$W/starting" ]; then
         t "start: existing container unusable ($_why), resetting"
         zd_splash "容器状态异常，正在重置重启…" 34
         touch "$W/restarting"
-        exec >>/tmp/zdroid-kpw4-stop.log 2>&1
+        exec >>/tmp/zdroid-kpw3-stop.log 2>&1
         ZD="$ZD" sh "$ZD/runtime/zdroid-stop.sh" >/dev/null 2>&1 || true
         storage_mount || true
         ( : >>"$LOG" ) 2>/dev/null && exec >>"$LOG" 2>&1
@@ -279,7 +279,7 @@ if [ -n "$P" ] && kill -0 "$P" 2>/dev/null; then
         trap 'rm -f "$W/thawing/pid"; rmdir "$W/thawing" 2>/dev/null' EXIT
 
         t "thaw: resuming frozen container (pid $P)"
-        kpw4_cpu_set performance
+        kpw3_cpu_set performance
         framework_stop
         zd_splash "正在恢复微信读书…" 38 1
         touch "$X/ctl/sleep"
@@ -294,8 +294,8 @@ if [ -n "$P" ] && kill -0 "$P" 2>/dev/null; then
 
         [ "${BOOT_TO_HOME:-0}" = 1 ] || weread_launch
         weread_protect
-        kpw4_cpu_restore
-        kpw4_cpu_tune_on
+        kpw3_cpu_restore
+        kpw3_cpu_tune_on
         t "thaw: ready"
         exit 0
     fi
@@ -319,36 +319,36 @@ ZD="$ZD" sh "$ZD/runtime/zdroid-stop.sh" --stale >/dev/null 2>&1 || true
 
 # 确认系统镜像与 Micro-AOSP rootfs 就绪
 if ! storage_mount || [ ! -x "$R/init" ]; then
-    zd_notice "未找到 ZDroid KPW4 系统镜像，请先运行离线安装脚本" "Missing rootfs: run installer/install-kpw4.sh first" 8
+    zd_notice "未找到 ZDroid KPW3 系统镜像，请先运行离线安装脚本" "Missing rootfs: run installer/install-kpw3.sh first" 8
     exit 1
 fi
 
-# 内核模块加载与接管 Kindle 界面并行（省约 1–2 秒冷启动）；kpw4_mem_on 依赖 zram 模块，必须等 kmod_load 完成
+# 内核模块加载与接管 Kindle 界面并行（省约 1–2 秒冷启动）；kpw3_mem_on 依赖 zram 模块，必须等 kmod_load 完成
 kmod_load &
 _kmod_pid=$!
-kpw4_cpu_set performance
+kpw3_cpu_set performance
 
 # 接管 Kindle 原生 UI 并显示开机提示
 if ! framework_stop; then
     wait "$_kmod_pid" 2>/dev/null || true
-    kpw4_cpu_restore
-    kpw4_mem_restore
+    kpw3_cpu_restore
+    kpw3_mem_restore
     zd_notice "接管 Kindle 界面失败" "Failed to pause Kindle UI" 6
     exit 1
 fi
 if ! wait "$_kmod_pid"; then
     t "start: kmod_load failed after framework pause; restoring Kindle UI"
     framework_start || true
-    kpw4_cpu_restore
-    kpw4_mem_restore
+    kpw3_cpu_restore
+    kpw3_mem_restore
     zd_notice "当前 KPW4 固件内核 ($(uname -r)) 缺少匹配的 binder 模块" "No matching 4.1.15 binder.ko for this firmware" 10
     exit 1
 fi
 
 # 锁定启动期性能，调优内存/swap/build.prop
-kpw4_mem_on
-kpw4_android_props
-zd_splash "正在启动微信读书 (ZDroid KPW4)…" 36
+kpw3_mem_on
+kpw3_android_props
+zd_splash "正在启动微信读书 (ZDroid KPW3)…" 36
 touch "$W/splash.on"
 
 # 显示桥 + 触摸前端 + 容器启动
@@ -356,7 +356,7 @@ display_prepare
 settings_publish
 touch "$X/ctl/sleep"
 display_start || {
-    exec >>/tmp/zdroid-kpw4-stop.log 2>&1
+    exec >>/tmp/zdroid-kpw3-stop.log 2>&1
     ZD="$ZD" sh "$ZD/runtime/zdroid-stop.sh" >/dev/null 2>&1 || true
     exit 1
 }
