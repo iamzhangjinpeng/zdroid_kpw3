@@ -111,10 +111,14 @@ if [ -n "$MINI_TAR" ]; then
 
     # 解出的文件逐一对照包内 SHA256SUMS，确认离线包没有损坏
     if [ -f "$_mroot/SHA256SUMS" ]; then
-        (cd "$_mroot" && awk '{print $2}' SHA256SUMS | while IFS= read -r _f; do
-            [ -f "$_f" ] || continue
-            printf '%s  %s\n' "$(sha256_of "$_f")" "$_f"
-        done > "$TMP/extracted.sums" \
+        (cd "$_mroot" && while IFS= read -r _line || [ -n "$_line" ]; do
+            case "$_line" in ''|'#'*) continue ;; esac
+            _h=$(printf '%s\n' "$_line" | awk '{print $1}')
+            _f=$(printf '%s\n' "$_line" | awk '{print $2}')
+            _f=${_f#\*}
+            [ -n "$_h" ] && [ -n "$_f" ] && [ -f "$_f" ] && printf '%s  %s\n' "$_h" "$_f"
+        done < SHA256SUMS > "$TMP/extracted.sums" \
+            && [ -s "$TMP/extracted.sums" ] \
             && if command -v shasum >/dev/null 2>&1; then shasum -a 256 -c "$TMP/extracted.sums" >/dev/null 2>&1
                else sha256sum -c "$TMP/extracted.sums" >/dev/null 2>&1; fi \
             || { echo "[assets] SHA-256 mismatch inside $MINI_TAR"; exit 1; })

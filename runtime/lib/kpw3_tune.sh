@@ -22,6 +22,12 @@ kmod_load() {
     fi
     for _m in binder zram; do
         _ko="$_d/$_m.ko"
+        # 内核开着 CONFIG_COMPAT_BRK 时（task_struct 多一个字段）必须用 binder-compatbrk.ko
+        if [ "$_m" = binder ] && [ -f "$_d/binder-compatbrk.ko" ]; then
+            if [ ! -f "$_ko" ] || zcat /proc/config.gz 2>/dev/null | grep -q '^CONFIG_COMPAT_BRK=y'; then
+                _ko="$_d/binder-compatbrk.ko"
+            fi
+        fi
         [ -f "$_ko" ] || continue
         # 已在内存里的 binder 若没人用（refcnt 0）：先卸掉，换成这个包自带的那份（对齐上游 #77 的处理）
         if grep -q "^$_m " /proc/modules 2>/dev/null; then
@@ -39,11 +45,6 @@ kmod_load() {
                 [ -e /sys/block/zram0 ] && continue
                 _args="num_devices=1" ;;
         esac
-        # 内核开着 CONFIG_COMPAT_BRK 时（task_struct 多一个字段）必须用 binder-compatbrk.ko
-        if [ "$_m" = binder ] && [ -f "$_d/binder-compatbrk.ko" ] \
-            && zcat /proc/config.gz 2>/dev/null | grep -q '^CONFIG_COMPAT_BRK=y'; then
-            _ko="$_d/binder-compatbrk.ko"
-        fi
         if insmod "$_ko" $_args 2>>"$LOG"; then
             t "kmod: loaded $_m (${_ko##*/}${_args:+ $_args})"
         else

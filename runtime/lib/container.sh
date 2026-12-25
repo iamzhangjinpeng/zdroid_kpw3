@@ -132,7 +132,7 @@ display_start() {
         --darken "${KFB_DARKEN:-0}" \
         --y8 "${KFB_Y8:-1}" \
         --mode "${KFB_MODE:-0}" \
-        --settle "${KFB_SETTLE:-18}" \
+        --settle "${KFB_SETTLE:-60}" \
         --hold "${KFB_HOLD:-0}" \
         --flip-input 2000 \
         --anim-mode "${KFB_ANIM_MODE:-0}" \

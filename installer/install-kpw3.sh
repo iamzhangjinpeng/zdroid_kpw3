@@ -120,6 +120,20 @@ case "$KREL" in
     3.0.35-lab126) ;;
     *) die "Unsupported kernel $KREL" "ZDroid KPW3 needs the 3.0.35-lab126 kernel (Kindle Paperwhite 3)"
 esac
+# 拦截同为 3.0.35 内核但内存/分辨率不符的机型（如 256MB 的 PW2 / KT2）
+_mem_kb=$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null || echo 0)
+if [ "${_mem_kb:-0}" -gt 0 ] 2>/dev/null && [ "${_mem_kb:-0}" -lt 400000 ] 2>/dev/null; then
+    die "Unsupported device (${_mem_kb}KB RAM)" "ZDroid KPW3 requires a 512MB Kindle Paperwhite 3"
+fi
+if [ -r /sys/class/graphics/fb0/modes ]; then
+    _fb_modes=$(cat /sys/class/graphics/fb0/modes 2>/dev/null || true)
+    if [ -n "$_fb_modes" ]; then
+        case "$_fb_modes" in
+            *1072x1448*|*1448x1072*) ;;
+            *) die "Unsupported display resolution" "ZDroid KPW3 requires 1072x1448 (300 ppi)" ;;
+        esac
+    fi
+fi
 
 [ -d "$ASSETS_DIR/bin" ]  || die "Missing $ASSETS_DIR/bin"  "Run deploy-kpw3.sh --stage-usb first"
 [ -d "$ASSETS_DIR/kmod" ] || die "Missing $ASSETS_DIR/kmod" "Run deploy-kpw3.sh --stage-usb first"
