@@ -1,6 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # ZDroid KPW3 — 超轻看门狗（60s 周期、零 dumpsys window）、积极 Wi-Fi 省电与 cmd FIFO 监听
 
+# PW3 上 powerd 的亮度设为 0 并不关灯（同上游 FL_LIPC0_DIM）：再写一次 sysfs 亮度 0，下次 powerd 设亮度时会自己写回
+fl_off_sysfs() {
+    _f=/sys/class/backlight/max77696-bl/brightness
+    [ -w "$_f" ] && echo 0 > "$_f" 2>/dev/null
+    return 0
+}
+
 # --- 1. 状态写入（仅在面板请求时按需执行，平时零轮询）---
 # 注意：电源芯片（KPW4 为 max77796，PW3 为 max77696）的 *-battery/uevent 超过 28 行，严禁写入 change（会导致原生 powerd 堆越界 SIGABRT）
 status_write() {
@@ -337,7 +344,8 @@ cmd_listen() {
                     ''|*[!0-9]*) ;;
                     *)
                         zd_timeout 5 lipc-set-prop -i com.lab126.powerd flAuto 0 2>/dev/null || true
-                        zd_timeout 5 lipc-set-prop -i com.lab126.powerd flIntensity "$_a" 2>/dev/null || true ;;
+                        zd_timeout 5 lipc-set-prop -i com.lab126.powerd flIntensity "$_a" 2>/dev/null || true
+                        if [ "$_a" = 0 ]; then fl_off_sysfs; fi ;;
                 esac ;;
             wifi)
                 case "$_a" in
@@ -382,7 +390,8 @@ cmd_listen() {
                 [ "$_c" = fl_up ] && _fl_n=$((_fl_c + 1)) || _fl_n=$((_fl_c - 1))
                 [ "$_fl_n" -lt 0 ] && _fl_n=0; [ "$_fl_n" -gt "$_fl_m" ] && _fl_n=$_fl_m
                 zd_timeout 5 lipc-set-prop -i "$_fl_p" flAuto 0 2>/dev/null || true
-                zd_timeout 5 lipc-set-prop -i "$_fl_p" flIntensity "$_fl_n" 2>/dev/null || true ;;
+                zd_timeout 5 lipc-set-prop -i "$_fl_p" flIntensity "$_fl_n" 2>/dev/null || true
+                if [ "$_fl_n" = 0 ]; then fl_off_sysfs; fi ;;
             mode_hd)
                 printf 'KFB_SMOOTH=3\nKFB_MODE=1\nKFB_HOLD=0\nKFB_SETTLE=24\n' > "$X/ctl/settings.new"
                 settings_apply_live

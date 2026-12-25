@@ -102,6 +102,13 @@ exit_send() {
     ) </dev/null >/dev/null 2>&1 &
 }
 
+# PW3 上 powerd 的亮度设为 0 并不关灯（同上游 FL_LIPC0_DIM）：再写一次 sysfs 亮度 0，下次 powerd 设亮度时会自己写回
+fl_off_sysfs() {
+    _f=/sys/class/backlight/max77696-bl/brightness
+    [ -w "$_f" ] && echo 0 > "$_f" 2>/dev/null
+    return 0
+}
+
 frontlight_step() { # + | -
     _p=com.lab126.powerd
     _cur=$(lipc-get-prop "$_p" flIntensity 2>/dev/null)
@@ -113,6 +120,7 @@ frontlight_step() { # + | -
     [ "$_n" -lt 0 ] && _n=0
     [ "$_n" -gt "$_max" ] && _n=$_max
     lipc-set-prop -i "$_p" flIntensity "$_n" 2>/dev/null || true
+    if [ "$_n" = 0 ]; then fl_off_sysfs; fi
     hint light "LIGHT|亮度 $_n"
 }
 
@@ -123,11 +131,13 @@ frontlight_toggle() {
     if [ "$_cur" -gt 0 ]; then
         echo "$_cur" > "$W/fl.saved"
         lipc-set-prop -i "$_p" flIntensity 0 2>/dev/null || true
+        fl_off_sysfs
         hint light "LIGHT|前光 关"
     else
         _n=$(cat "$W/fl.saved" 2>/dev/null)
         case "$_n" in ''|*[!0-9]*|0) _max=$(lipc-get-prop "$_p" flMaxIntensity 2>/dev/null); _n=$(( ${_max:-24} / 2 )) ;; esac
         lipc-set-prop -i "$_p" flIntensity "$_n" 2>/dev/null || true
+        if [ "$_n" = 0 ]; then fl_off_sysfs; fi
         hint light "LIGHT|前光 开"
     fi
 }

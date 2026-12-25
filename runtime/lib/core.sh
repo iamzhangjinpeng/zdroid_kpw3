@@ -437,7 +437,7 @@ storage_mount() {
         usleep 200000 2>/dev/null || sleep 1
     done
 
-    # 挂载前自动修复可能因异常断电产生的 ext4 元数据不一致
+    # 挂载前自动修复可能因异常断电产生的系统盘元数据不一致
     if command -v e2fsck >/dev/null 2>&1; then
         e2fsck -p "$SYSTEM_IMG" >"$ZD/logs/fsck.log" 2>&1; _rc=$?
         if [ "$_rc" -ge 4 ]; then
@@ -445,9 +445,12 @@ storage_mount() {
         fi
     fi
 
-    _opts_turbo="rw,noatime,nodiratime,barrier=0,commit=60"
-    _opts_safe="rw,noatime,nodiratime"
     _fs=$(zd_fs_type)
+    # 3.0 内核的 ext3 只有带 user_xattr 挂载才支持用户扩展属性（老固件的格式化工具不写进镜像的默认选项）；下面两档都失败时
+    # 仍会退回不带选项的普通挂载
+    _xattr=; [ "$_fs" = ext3 ] && _xattr=",user_xattr"
+    _opts_turbo="rw,noatime,nodiratime,barrier=0,commit=60$_xattr"
+    _opts_safe="rw,noatime,nodiratime$_xattr"
     if vdloop_mount "$SYSTEM_IMG" "$SYS" "$_opts_turbo" "$_opts_safe" \
        || mount -t "$_fs" -o "loop,$_opts_turbo" "$SYSTEM_IMG" "$SYS" 2>/dev/null \
        || mount -t "$_fs" -o "loop,$_opts_safe" "$SYSTEM_IMG" "$SYS" 2>/dev/null \
