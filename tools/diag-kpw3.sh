@@ -34,6 +34,23 @@ run_overview() {
     echo "Uptime: $(cat /proc/uptime 2>/dev/null)"
     echo
 
+    echo "--- 0. Kernel modules, device nodes & frontlight ---"
+    for _kf in "$ZD/kmod/$(uname -r)"/*.ko "$ZD/kmod/extra/$(uname -r)"/*.ko; do
+        [ -f "$_kf" ] && echo "  ko: ${_kf#$ZD/}"
+    done
+    echo "  binder: refcnt=$(cat /sys/module/binder/refcnt 2>/dev/null || echo n/a) compatbrk_cfg=${BINDER_COMPATBRK:-0}"
+    if [ -r /proc/modules ]; then echo "  [/proc/modules]"; sed 's/^/    /' /proc/modules; fi
+    if [ -r /proc/misc ]; then echo "  [/proc/misc]"; sed 's/^/    /' /proc/misc; fi
+    for _dn in /dev/vndbinder /dev/binder /dev/net/tun /dev/uinput /dev/ashmem; do
+        [ -c "$_dn" ] && echo "  node: $_dn ok" || echo "  node: $_dn missing"
+    done
+    for _fl in /sys/class/backlight/*; do
+        [ -d "$_fl" ] || continue
+        echo "  backlight/${_fl##*/}: brightness=$(cat "$_fl/brightness" 2>/dev/null || echo ?) max=$(cat "$_fl/max_brightness" 2>/dev/null || echo ?)"
+    done
+    echo "  powerd: flIntensity=$(lipc-get-prop com.lab126.powerd flIntensity 2>/dev/null || echo ?) flMaxIntensity=$(lipc-get-prop com.lab126.powerd flMaxIntensity 2>/dev/null || echo ?)"
+    echo
+
     echo "--- 1. Container & Daemons ---"
     for _n in pid epd.pid input.pid cmd.pid sleep.pid watchdog.pid dedup.pid vdmemd.pid shutw.pid vdkaf.pid minipanel.pid; do
         _p=$(cat "$W/$_n" 2>/dev/null || true)
@@ -137,6 +154,11 @@ fi
         echo "[dmesg vdloop]"
         printf '%s\n' "$_vd_dm"
     fi
+    _bv_dm=$(dmesg 2>/dev/null | grep -iE 'binder|insmod|vermagic|compat_brk' | tail -n 25 || true)
+    if [ -n "$_bv_dm" ]; then
+        echo "[dmesg binder / module]"
+        printf '%s\n' "$_bv_dm"
+    fi
     echo
 
     dump_file "6. Active zdroid.conf" "$ZD/config/zdroid.conf" 120
@@ -216,7 +238,7 @@ fi
     fi
     echo
 
-    echo "--- 22. dmesg tail ---"
+    echo "--- 23. dmesg tail ---"
     dmesg 2>/dev/null | tail -n 50 || true
 } > "$OUT" 2>&1
 

@@ -6,8 +6,9 @@
 #   sh tools/deploy-kpw3.sh --stage-usb /Volumes/Kindle
 #   # 并把微信读书墨水屏版 APK（weread_1.9.7.apk 或 weread_2.1.2.apk）放入 Kindle 的 zdroid-apks/
 #
-# 运行方式（弹出 USB 后，KPW3 通过 SSH 执行）：
-#   sh /mnt/us/zdroid-kpw3-src/installer/install-kpw3.sh
+# 运行方式（弹出 USB 后，在 Kindle 书架点击「ZDroid-Install.sh」，无需 SSH）：
+#   书架入口 entries/ZDroid-Install.sh 会直接 exec 本脚本。
+#   也可通过 SSH 手动执行：sh /mnt/us/zdroid-kpw3-src/installer/install-kpw3.sh
 #   # 可选指定系统盘镜像大小（默认 1536 MB）：
 #   IMG_MB=1536 sh /mnt/us/zdroid-kpw3-src/installer/install-kpw3.sh
 {
