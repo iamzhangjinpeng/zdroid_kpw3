@@ -88,10 +88,13 @@ kpw3_mem_on() {
     _vm_save_set vfs_cache_pressure 60
     _vm_save_set dirty_background_ratio 5
     _vm_save_set dirty_ratio 15
+    _vm_save_set dirty_expire_centisecs 3000
+    _vm_save_set dirty_writeback_centisecs 1500
+    _vm_save_set stat_interval 10
 
     # min_free_kbytes 只往上调
     if [ -w /proc/sys/vm/min_free_kbytes ]; then
-        _cur=$(cat /proc/sys/vm/min_free_kbytes 2>/dev/null || echo 0)
+        _cur=; read -r _cur < /proc/sys/vm/min_free_kbytes 2>/dev/null || _cur=0
         [ "${_cur:-0}" -lt "${VM_MIN_FREE_KB:-4096}" ] 2>/dev/null && _vm_save_set min_free_kbytes "${VM_MIN_FREE_KB:-4096}"
     fi
 
@@ -159,15 +162,17 @@ kpw3_mem_on() {
         fi
     fi
 
-    # eMMC 预读 128 KB、loop/loopd 设备预读 64 KB + noop 调度器（避免 256KB 放大随机缺页读盘）
+    # eMMC 预读 128 KB、loop/loopd 设备预读 64 KB + noop 调度器 + 关 add_random/iostats（降单核 I/O 开销）
     : > "$W/readahead.orig"
     : > "$W/iosched.orig"
+    _bt_save=0
+    [ -f "$W/blk_tunables.orig" ] || { : > "$W/blk_tunables.orig"; _bt_save=1; }
     for _b in /sys/block/mmcblk[0-9] /sys/block/loop[0-9]* /sys/block/loopd[0-9]*; do
         [ -d "$_b" ] || continue
         _ra_target=128
         case "$_b" in */loop*) [ -s "$_b/loop/backing_file" ] || continue; _ra_target=64 ;; esac
         if [ -w "$_b/queue/read_ahead_kb" ]; then
-            _old=$(cat "$_b/queue/read_ahead_kb" 2>/dev/null)
+            _old=; read -r _old < "$_b/queue/read_ahead_kb" 2>/dev/null || true
             if [ -n "$_old" ] && [ "$_old" != "$_ra_target" ] 2>/dev/null; then
                 echo "$_b $_old" >> "$W/readahead.orig"
                 echo "$_ra_target" > "$_b/queue/read_ahead_kb" 2>/dev/null || true
@@ -181,13 +186,22 @@ kpw3_mem_on() {
                     [ "$_scur" != noop ] && echo noop > "$_b/queue/scheduler" 2>/dev/null && echo "$_b $_scur" >> "$W/iosched.orig" ;;
             esac
         fi
+        for _bt in add_random iostats; do
+            if [ -w "$_b/queue/$_bt" ]; then
+                _bto=; read -r _bto < "$_b/queue/$_bt" 2>/dev/null || true
+                if [ -n "$_bto" ] && [ "$_bto" != 0 ]; then
+                    [ "$_bt_save" = 1 ] && echo "$_b/queue/$_bt $_bto" >> "$W/blk_tunables.orig"
+                    echo 0 > "$_b/queue/$_bt" 2>/dev/null || true
+                fi
+            fi
+        done
     done
 }
 
 kpw3_mem_restore() {
     _sf="$SYS/vdswap.img"
     grep -q "^$_sf " /proc/swaps 2>/dev/null && swapoff "$_sf" 2>/dev/null || true
-    for _k in overcommit_memory page-cluster swappiness vfs_cache_pressure dirty_background_ratio dirty_ratio min_free_kbytes; do
+    for _k in overcommit_memory page-cluster swappiness vfs_cache_pressure dirty_background_ratio dirty_ratio dirty_expire_centisecs dirty_writeback_centisecs stat_interval min_free_kbytes; do
         [ -f "$W/vm.$_k.orig" ] || continue
         cat "$W/vm.$_k.orig" > "/proc/sys/vm/$_k" 2>/dev/null || true
         rm -f "$W/vm.$_k.orig"
@@ -203,6 +217,10 @@ kpw3_mem_restore() {
     if [ -f "$W/iosched.orig" ]; then
         while read -r _b _old; do [ -w "$_b/queue/scheduler" ] && echo "$_old" > "$_b/queue/scheduler" 2>/dev/null || true; done < "$W/iosched.orig"
         rm -f "$W/iosched.orig"
+    fi
+    if [ -f "$W/blk_tunables.orig" ]; then
+        while read -r _bf _bv; do [ -w "$_bf" ] && echo "$_bv" > "$_bf" 2>/dev/null || true; done < "$W/blk_tunables.orig"
+        rm -f "$W/blk_tunables.orig"
     fi
 }
 
@@ -418,7 +436,9 @@ kpw3_android_props() {
     _bp_set "$_f" debug.sf.nobootanimation 1
     _bp_set "$_f" persist.sys.strictmode.disable true
     _bp_set "$_f" dalvik.vm.heapstartsize 24m
-    _bp_set "$_f" dalvik.vm.heapgrowthlimit 128m
+    # 微信读书 2.1.2 手写批注层 FullScreenHandWritingView 会申请 6.2MB 整屏非移动位图；
+    # 128m 上限在长时间阅读后易触发 OOM 闪退，提至 160m 留出堆余量（配合 KINDLE_UI=stop + 256MB zram）
+    _bp_set "$_f" dalvik.vm.heapgrowthlimit 160m
     _bp_set "$_f" dalvik.vm.heapsize 192m
     _bp_set "$_f" dalvik.vm.heapminfree 6m
     _bp_set "$_f" dalvik.vm.heapmaxfree 24m
@@ -430,7 +450,7 @@ kpw3_android_props() {
     _bp_set "$_f" dalvik.vm.usejitprofiles true
     _bp_set "$_f" dalvik.vm.jitmaxsize "${JIT_MAX_SIZE:-8m}"
     _bp_set "$_f" dalvik.vm.jit.codecachesize "${JIT_MAX_SIZE:-8m}"
-    _bp_set "$_f" dalvik.vm.jitthreshold 1500
+    _bp_set "$_f" dalvik.vm.jitthreshold "${JIT_THRESHOLD:-3000}"
     _bp_set "$_f" pm.dexopt.first-boot verify-at-runtime
     _bp_set "$_f" pm.dexopt.boot verify-at-runtime
     _bp_set "$_f" pm.dexopt.install verify-at-runtime
