@@ -82,7 +82,7 @@ settings_publish() {
         echo "KFB_SMOOTH=${KFB_SMOOTH:-0}"
         echo "KFB_MODE=${KFB_MODE:-0}"
         echo "KFB_HOLD=${KFB_HOLD:-0}"
-        echo "KFB_SETTLE=${KFB_SETTLE:-18}"
+        echo "KFB_SETTLE=${KFB_SETTLE:-24}"
         echo "KFB_CONTRAST=${KFB_CONTRAST:-1.35}"
         echo "KFB_DITHER=0"
         echo "KFB_FLASH=${KFB_FLASH:-10}"
@@ -132,7 +132,7 @@ display_start() {
         --darken "${KFB_DARKEN:-0}" \
         --y8 "${KFB_Y8:-1}" \
         --mode "${KFB_MODE:-0}" \
-        --settle "${KFB_SETTLE:-60}" \
+        --settle "${KFB_SETTLE:-24}" \
         --hold "${KFB_HOLD:-0}" \
         --flip-input 2000 \
         --anim-mode "${KFB_ANIM_MODE:-0}" \
